@@ -37,11 +37,13 @@
 %!   V0cg = cross(W0, R0 * cg) + V0;
 %!   S = m * cg;
 %!   J = Jcg - skew(cg) * skew(cg) * m;
+%!   Wkin = 0.5 * (V0cg.' * m * V0cg + W0.' * R0 * Jcg * R0.' * W0);
 %!   beta0 = m * V0 + cross(W0, R0 * S);
 %!   gamma0 = R0 * Jcg * R0.' * W0;
 %!   tolrbd = 5e-4;
 %!   tolmom = 5e-7;
 %!   tolm = 1e-12;
+%!   tolW = 1e-6;
 %!   options.interactive = false;
 %!   options.plot = false;
 %!   options.verbose = false;
@@ -313,6 +315,7 @@
 %!   switch (j)
 %!   case 1
 %!     res(j).sol_dyn = fem_post_cms_sol_import(options_mbd.output_file, cms_data);
+%!     res(j).sol_dyn = fem_post_cms_energy(res(j).sol_dyn, cms_data);
 %!     options_cms.scale_type = "least square";
 %!     res(j).sol_tot = fem_post_cms_expand(res(j).sol_dyn, cms_data, 1:numel(res(j).t), options_cms);
 %!   endswitch
@@ -402,6 +405,17 @@
 %!       grid minor on;
 %!       title(sprintf("node %d, dof %d", k, j));
 %!     endfor
+%!     for i=1:numel(res)
+%!       if (~isempty(res(i).sol_dyn))
+%!         figure("visible", "off");
+%!         plot(res(i).sol_dyn.t, res(i).sol_dyn.bodies.Wkin + res(i).sol_dyn.bodies.Wpot + res(i).sol_dyn.bodies.Wdiss);
+%!         xlabel("t [s]");
+%!         ylabel("W [J]");
+%!         grid on;
+%!         grid minor on;
+%!         title("energy balance");
+%!       endif
+%!     endfor
 %!     endif
 %!     endfor
 %!     figure_list();
@@ -431,6 +445,7 @@
 %!     assert(max(norm(res(j).beta - beta0, "cols")) / norm(beta0) < tolmom);
 %!     assert(max(norm(res(j).gamma - gamma0, "cols")) / norm(gamma0) < tolmom);
 %!   endfor
+%!   assert(max(abs(res(1).sol_dyn.bodies.Wkin + res(1).sol_dyn.bodies.Wpot + res(1).sol_dyn.bodies.Wdiss - Wkin)) < tolW * Wkin);
 %!                                 %unwind_protect_cleanup
 %!   if (~isempty(filename))
 %!     fn = dir([filename, "*"]);

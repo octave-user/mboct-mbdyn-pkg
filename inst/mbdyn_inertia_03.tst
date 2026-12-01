@@ -14,6 +14,10 @@
 %!   SI_unit_newton = SI_unit_kilogram * SI_unit_meter / SI_unit_second^2;
 %!   SI_unit_pascal = SI_unit_newton / SI_unit_meter^2;
 %!   SI_unit_rad = 1;
+%!   Zeta = 30 * pi / 180;
+%!   Psi = -85 * pi / 180;
+%!   gn = 9.81 / (SI_unit_meter / SI_unit_second^2);
+%!   g = gn * [cos(Zeta) * cos(Psi); cos(Zeta) * sin(Psi); sin(Zeta)];
 %!   a = 30e-3 / SI_unit_meter;
 %!   b = 20e-3 / SI_unit_meter;
 %!   c = 10e-3 / SI_unit_meter;
@@ -38,6 +42,7 @@
 %!   S = m * cg;
 %!   J = Jcg - skew(cg) * skew(cg) * m;
 %!   Wkin = 0.5 * (V0cg.' * m * V0cg + W0.' * R0 * Jcg * R0.' * W0);
+%!   Wpot = -g.' * (m * X0 + R0 * S);
 %!   beta0 = m * V0 + cross(W0, R0 * S);
 %!   gamma0 = R0 * Jcg * R0.' * W0;
 %!   tolrbd = 5e-4;
@@ -166,6 +171,9 @@
 %!     for i=1:3
 %!       fprintf(fd, "set: real W0%s = %.16e;\n", {"x", "y", "z"}{i}, W0(i));
 %!     endfor
+%!     for i=1:3
+%!       fprintf(fd, "set: real g%s = %.16e;\n", {"x", "y", "z"}{i}, g(i));
+%!     endfor
 %!     fputs(fd, "set: integer ref_id_ground = 1001;\n");
 %!     fputs(fd, "set: integer ref_id_modal = 1002;\n");
 %!     fputs(fd, "set: integer ref_id_interface1 = 1003;\n");
@@ -212,7 +220,8 @@
 %!     fputs(fd, "        threads: disable;\n");
 %!     fputs(fd, "end: initial value;\n");
 %!     fputs(fd, "begin: control data;\n");
-%!     fputs(fd, "        output meter: closest next, 0., forever, t1 / 1000.;\n");
+%!     fputs(fd, "       output meter: closest next, 0., forever, t1 / 1000.;\n");
+%!     fputs(fd, "       default output: all, gravity;\n");
 %!     fputs(fd, "       default orientation: euler123;\n");
 %!     fputs(fd, "       use automatic differentiation;\n");
 %!     fputs(fd, "       default orientation: euler123;\n");
@@ -226,6 +235,7 @@
 %!     fputs(fd, "        rigid bodies: 1;\n");
 %!     endswitch
 %!     fputs(fd, "        inertia: 1;\n");
+%!     fputs(fd, "        gravity;\n");
 %!     fputs(fd, "end: control data;\n");
 %!     fputs(fd, "reference: ref_id_ground,\n");
 %!     fputs(fd, "        reference, global, null,\n");
@@ -292,6 +302,7 @@
 %!     fputs(fd, "        drive caller: drive_id_gamma + 1, element, elem_id_inertia, inertia, string, \"gamma[1]\", direct, output, yes;\n");
 %!     fputs(fd, "        drive caller: drive_id_gamma + 2, element, elem_id_inertia, inertia, string, \"gamma[2]\", direct, output, yes;\n");
 %!     fputs(fd, "        drive caller: drive_id_gamma + 3, element, elem_id_inertia, inertia, string, \"gamma[3]\", direct, output, yes;\n");
+%!     fputs(fd, "        gravity: uniform, component, gx, gy, gz;\n");
 %!     fputs(fd, "end: elements;\n");
 %!   unwind_protect_cleanup
 %!     if (fd ~= -1)
@@ -439,13 +450,13 @@
 %!   endfor
 %!   for j=1:2
 %!     assert(max(norm(res(j).deformation{2}(idx_t, 1:3) - res(j).t(idx_t) * V0cg.', "rows")) < tolrbd * norm(res(j).t(end) * V0cg));
-%!     assert(max(norm(res(j).velocity{2}(idx_t, 1:3) - V0cg.', "rows")) < tolrbd * norm(V0cg));
+%!     assert(max(norm(res(j).velocity{2}(idx_t, 1:3) - (V0cg.' + res(j).t(idx_t) * g.'), "rows")) < tolrbd * norm(V0cg));
 %!   endfor
 %!   for j=1:numel(res)
-%!     assert(max(norm(res(j).beta - beta0, "cols")) / norm(beta0) < tolmom);
+%!     assert(max(norm(res(j).beta - (beta0 + m * g * res(j).t.'), "cols")) / norm(beta0) < tolmom);
 %!     assert(max(norm(res(j).gamma - gamma0, "cols")) / norm(gamma0) < tolmom);
 %!   endfor
-%!   assert(max(abs(res(1).sol_dyn.bodies.Wkin + res(1).sol_dyn.bodies.Wpot + res(1).sol_dyn.bodies.Wdiss - Wkin)) < tolW * Wkin);
+%!   assert(max(abs(res(1).sol_dyn.bodies.Wkin + res(1).sol_dyn.bodies.Wpot + res(1).sol_dyn.bodies.Wdiss - (Wkin + Wpot))) < tolW * Wkin);
 %!                                 %unwind_protect_cleanup
 %!   if (~isempty(filename))
 %!     fn = dir([filename, "*"]);

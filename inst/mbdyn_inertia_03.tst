@@ -449,14 +449,14 @@
 %!     endswitch
 %!   endfor
 %!   for j=1:2
-%!     assert(max(norm(res(j).deformation{2}(idx_t, 1:3) - res(j).t(idx_t) * V0cg.', "rows")) < tolrbd * norm(res(j).t(end) * V0cg));
+%!     assert(max(norm(res(j).deformation{2}(idx_t, 1:3) - (res(j).t(idx_t) * V0cg.' + 0.5 * res(j).t(idx_t).^2 * g.'), "rows")) < tolrbd * norm(res(j).t(end) * V0cg));
 %!     assert(max(norm(res(j).velocity{2}(idx_t, 1:3) - (V0cg.' + res(j).t(idx_t) * g.'), "rows")) < tolrbd * norm(V0cg));
 %!   endfor
 %!   for j=1:numel(res)
 %!     assert(max(norm(res(j).beta - (beta0 + m * g * res(j).t.'), "cols")) / norm(beta0) < tolmom);
 %!     assert(max(norm(res(j).gamma - gamma0, "cols")) / norm(gamma0) < tolmom);
 %!   endfor
-%!   assert(max(abs(res(1).sol_dyn.bodies.Wkin + res(1).sol_dyn.bodies.Wpot + res(1).sol_dyn.bodies.Wdiss - (Wkin + Wpot))) < tolW * Wkin);
+%!   assert(max(abs(res(1).sol_dyn.bodies.Wkin + res(1).sol_dyn.bodies.Wpot + res(1).sol_dyn.bodies.Wdiss - (Wkin + Wpot))) < tolW * abs(Wkin + Wpot));
 %!                                 %unwind_protect_cleanup
 %!   if (~isempty(filename))
 %!     fn = dir([filename, "*"]);

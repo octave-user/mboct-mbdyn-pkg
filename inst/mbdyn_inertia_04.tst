@@ -150,7 +150,6 @@
 %!   grp_idx_clamp = find([[mesh.groups.tria6].id] == 1);
 %!   mesh.materials.tet10(mesh.groups.tet10(grp_idx_beam).elements) = 1;
 %!   cms_opt.number_of_threads = options.number_of_threads;
-%!   cms_opt.algorithm = "shift-invert";
 %!   cms_opt.nodes.modal.number = rows(mesh.nodes) + 3;
 %!   cms_opt.nodes.modal.name = "node_id_modal";
 %!   cms_opt.nodes.interfaces(1).number = rows(mesh.nodes) + 1;

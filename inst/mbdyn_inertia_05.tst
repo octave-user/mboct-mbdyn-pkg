@@ -18,16 +18,16 @@
 %!   Psi = -85 * pi / 180;
 %!   gn = 9.81 / (SI_unit_meter / SI_unit_second^2);
 %!   g = gn * [cos(Zeta) * cos(Psi); cos(Zeta) * sin(Psi); sin(Zeta)];
-%!   a = 30e-3 / SI_unit_meter;
-%!   b = 20e-3 / SI_unit_meter;
-%!   c = 10e-3 / SI_unit_meter;
+%!   a = 50e-3 / SI_unit_meter;
+%!   b = 10e-3 / SI_unit_meter;
+%!   c = 2e-3 / SI_unit_meter;
 %!   d = 0e-3 / SI_unit_meter;
 %!   d1 = 8e-3 / SI_unit_meter;
 %!   l1 = 9e-3 / SI_unit_meter;
 %!   cgx = 5e-3 / SI_unit_meter;
 %!   cgy = 2e-3 / SI_unit_meter;
 %!   cgz = 3e-3 / SI_unit_meter;
-%!   h = c/5;
+%!   h = 2e-3 / SI_unit_meter;
 %!   rho = 2700 / (SI_unit_kilogram / SI_unit_meter^3);
 %!   D = [5e-2, 5e-2];
 %!   f = [30000, 170000] / SI_unit_second^-1;
@@ -39,7 +39,7 @@
 %!   m = m1 + 2 * m2;
 %!   Jcg = J1 + 2 * (J2 - m2 * skew(cg2) * skew(cg2));
 %!   X0 = [3e-3; 7e-3; 5e-3] / SI_unit_meter;
-%!   t1 = 1e-6 / SI_unit_second;
+%!   t1 = 1e-4 / SI_unit_second;
 %!   V0 = [1e-3; 2e-3; 3e-3] / SI_unit_meter / t1;
 %!   W0 = [pi/2; pi/4; pi] / t1;
 %!   cg = [cgx; cgy; cgz];
@@ -141,7 +141,7 @@
 %!   endif
 %!   opt_msh.elem_type = {"tet10", "tria6"};
 %!   mesh = fem_pre_mesh_reorder(fem_pre_mesh_import([filename, ".msh"], "gmsh", opt_msh));
-%!   mesh.material_data.E = 70000e6 / SI_unit_pascal;
+%!   mesh.material_data.E = 700e6 / SI_unit_pascal;
 %!   mesh.material_data.nu = 0.3;
 %!   mesh.material_data.rho = rho;
 %!   [mesh.material_data.alpha, mesh.material_data.beta] = fem_pre_mat_rayleigh_damping(D, f);
@@ -150,7 +150,6 @@
 %!   grp_idx_clamp = find([[mesh.groups.tria6].id] == 1);
 %!   mesh.materials.tet10(mesh.groups.tet10(grp_idx_beam).elements) = 1;
 %!   cms_opt.number_of_threads = options.number_of_threads;
-%!   cms_opt.algorithm = "shift-invert";
 %!   cms_opt.nodes.modal.number = rows(mesh.nodes) + 3;
 %!   cms_opt.nodes.modal.name = "node_id_modal";
 %!   cms_opt.nodes.interfaces(1).number = rows(mesh.nodes) + 1;

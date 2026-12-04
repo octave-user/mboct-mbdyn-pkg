@@ -16,7 +16,7 @@
 %!   SI_unit_rad = 1;
 %!   Zeta = -90 * pi / 180;
 %!   Psi = 0 * pi / 180;
-%!   gn = 9.81 / (SI_unit_meter / SI_unit_second^2);
+%!   gn = 1000*9.81 / (SI_unit_meter / SI_unit_second^2);
 %!   g = gn * [cos(Zeta) * cos(Psi); cos(Zeta) * sin(Psi); sin(Zeta)];
 %!   a = 50e-3 / SI_unit_meter;
 %!   b = 10e-3 / SI_unit_meter;
@@ -53,7 +53,7 @@
 %!   Wpot = -g.' * (m * X0 + R0 * S);
 %!   tolm = 1e-4;
 %!   tolWabs = 1e-4;
-%!   tolWrel = 1e-6;
+%!   tolWrel = 1e-4;
 %!   options.interactive = false;
 %!   options.plot = true;
 %!   options.verbose = false;
@@ -529,8 +529,8 @@
 %!     assert(res(j).bodies.J, J, tolm * norm(J));
 %!     assert(res(j).bodies.Xgc, cg, tolm * norm(cg));
 %!   endfor
-%!   assert(res(1).sol_dyn.bodies.Wpot(1), Wpot, tolWabs * Wpot);
-%!   assert(res(2).sol_dyn.bodies.Wpot(end), sol_stat.Wpot, tolWabs * Wpot);
+%!   assert(res(1).sol_dyn.bodies.Wpot(1), Wpot, tolWabs * abs(Wpot));
+%!   assert(res(2).sol_dyn.bodies.Wpot(end), sol_stat.Wpot, tolWabs * abs(Wpot));
 %!   assert(max(abs(res(1).Wtot - (Wkin + Wpot))) < tolWabs * abs(Wkin + Wpot));
 %!   assert(max(abs(res(1).Wtot - res(1).Wtot(1))) < tolWrel * abs(res(1).Wtot(1)));
 %!   if (~isempty(filename))

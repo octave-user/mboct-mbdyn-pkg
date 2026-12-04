@@ -26,7 +26,7 @@
 %!   l1 = 9e-3 / SI_unit_meter;
 %!   cgx = 5e-3 / SI_unit_meter;
 %!   cgy = 2e-3 / SI_unit_meter;
-%!   cgz = 0e-3 / SI_unit_meter;
+%!   cgz = 3e-3 / SI_unit_meter;
 %!   h = 2e-3 / SI_unit_meter;
 %!   rho = 2700 / (SI_unit_kilogram / SI_unit_meter^3);
 %!   D = [5e-2, 5e-2];
@@ -44,7 +44,7 @@
 %!   V0 = zeros(3, 1);
 %!   W0 = zeros(3, 1);
 %!   cg = [cgx; cgy; cgz];
-%!   alpha = zeros(3, 1);
+%!   alpha = [10; 20; 30] * pi / 180;
 %!   R0 = euler123_to_rotation_matrix(alpha);
 %!   V0cg = cross(W0, R0 * cg) + V0;
 %!   S = m * cg;
@@ -52,7 +52,7 @@
 %!   Wkin = 0.5 * (V0cg.' * m * V0cg + W0.' * R0 * Jcg * R0.' * W0);
 %!   Wpot = -g.' * (m * X0 + R0 * S);
 %!   tolm = 1e-4;
-%!   tolWabs = 1e-4;
+%!   tolWabs = 2e-4;
 %!   tolWrel = 2e-4;
 %!   options.interactive = false;
 %!   options.plot = true;

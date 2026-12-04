@@ -425,6 +425,9 @@
 %!   res(j).sol_dyn = fem_post_cms_energy(res(j).sol_dyn, cms_data);
 %!   options_cms.scale_type = "least square";
 %!   res(j).sol_tot = fem_post_cms_expand(res(j).sol_dyn, cms_data, 1:numel(res(j).t), options_cms);
+%!   if (j > 1)
+%!     res(j).sol_dyn.bodies.Wdiss += res(j - 1).sol_dyn.bodies.Wdiss(end);
+%!   endif
 %!   res(j).Wtot = res(j).sol_dyn.bodies.Wkin + res(j).sol_dyn.bodies.Wpot + res(j).sol_dyn.bodies.Wdiss;
 %!   endfor
 %!   if (options.plot)

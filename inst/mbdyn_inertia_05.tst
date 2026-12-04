@@ -52,7 +52,6 @@
 %!   gamma0 = R0 * Jcg * R0.' * W0;
 %!   Wkin = 0.5 * (V0cg.' * m * V0cg + W0.' * R0 * Jcg * R0.' * W0);
 %!   Wpot = -g.' * (m * X0 + R0 * S);
-%!   tolrbd = 5e-4;
 %!   tolmom = 5e-5;
 %!   tolm = 1e-4;
 %!   tolWabs = 1e-4;

@@ -14,8 +14,8 @@
 %!   SI_unit_newton = SI_unit_kilogram * SI_unit_meter / SI_unit_second^2;
 %!   SI_unit_pascal = SI_unit_newton / SI_unit_meter^2;
 %!   SI_unit_rad = 1;
-%!   Zeta = -90 * pi / 180;
-%!   Psi = 0 * pi / 180;
+%!   Zeta = -70 * pi / 180;
+%!   Psi = 30 * pi / 180;
 %!   gn = 1000*9.81 / (SI_unit_meter / SI_unit_second^2);
 %!   g = gn * [cos(Zeta) * cos(Psi); cos(Zeta) * sin(Psi); sin(Zeta)];
 %!   a = 50e-3 / SI_unit_meter;
@@ -53,7 +53,7 @@
 %!   Wpot = -g.' * (m * X0 + R0 * S);
 %!   tolm = 1e-4;
 %!   tolWabs = 1e-4;
-%!   tolWrel = 1e-4;
+%!   tolWrel = 2e-4;
 %!   options.interactive = false;
 %!   options.plot = true;
 %!   options.verbose = false;

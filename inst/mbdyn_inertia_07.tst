@@ -29,8 +29,6 @@
 %!   cgz = 3e-3 / SI_unit_meter;
 %!   h = 2e-3 / SI_unit_meter;
 %!   rho = 2700 / (SI_unit_kilogram / SI_unit_meter^3);
-%!   D = [5e-2, 5e-2];
-%!   f = [55, 30000] / SI_unit_second^-1;
 %!   m1 = rho * a * b * c;
 %!   J1 = diag(m1 * [b^2 + c^2, a^2 + c^2, a^2 + b^2] / 12);
 %!   m2 = -d1^2 * pi / 4 * c * rho;
@@ -39,6 +37,7 @@
 %!   m = m1 + 2 * m2;
 %!   Jcg = J1 + 2 * (J2 - m2 * skew(cg2) * skew(cg2));
 %!   X0 = [3e-3; 7e-3; 5e-3] / SI_unit_meter;
+%!   N = 1000;
 %!   t1 = 0.1 / SI_unit_second;
 %!   t2 = 10 / SI_unit_second;
 %!   V0 = zeros(3, 1);
@@ -54,6 +53,7 @@
 %!   tolm = 1e-4;
 %!   tolWabs = 2e-4;
 %!   tolWrel = 2e-4;
+%!   tolWmbd = 5e-3;
 %!   options.interactive = false;
 %!   options.plot = true;
 %!   options.verbose = false;
@@ -141,7 +141,7 @@
 %!   mesh.material_data.E = 700e6 / SI_unit_pascal;
 %!   mesh.material_data.nu = 0.3;
 %!   mesh.material_data.rho = rho;
-%!   mesh.material_data.beta = 1e-5 / SI_unit_second;
+%!   mesh.material_data.beta = 1e-4 / SI_unit_second;
 %!   mesh.materials.tet10 = zeros(rows(mesh.elements.tet10), 1, "int32");
 %!   grp_idx_beam = find([[mesh.groups.tet10].id] == 1);
 %!   grp_idx_clamp = find([[mesh.groups.tria6].id] == 1);
@@ -165,7 +165,7 @@
 %!   cms_opt.refine_max_iter = 30;
 %!   cms_opt.pre_scaling = false;
 %!   cms_opt.solver = "pardiso";
-%!   cms_opt.modes.number = 20;
+%!   cms_opt.modes.number = 40;
 %!   cms_opt.tolerance_tau = -1;
 %!   cms_opt.element.name = "elem_id_modal";
 %!   cms_opt.create_binary = true;
@@ -251,7 +251,7 @@
 %!                                    load_case_stat, ...
 %!                                    sol_stat);
 %!   sol_stat.Wpot += Wpot;
-%!   sol_tran.t = linspace(0, t1, 1000);
+%!   sol_tran.t = linspace(0, t1, N + 2);
 %!   dt = sol_tran.t(2) - sol_tran.t(1);
 %!   opt_tran.pre_scaling = true;
 %!   opt_tran.refine_max_iter = int32(100);
@@ -289,6 +289,7 @@
 %!     endif
 %!     switch (j)
 %!     case 1
+%!     fprintf(fd, "set: integer N = %d;\n", N);
 %!     fprintf(fd, "set: real t1 = %.16e;\n", t1);
 %!     case 2
 %!     fprintf(fd, "set: real t2 = %.16e;\n", t2)
@@ -338,7 +339,7 @@
 %!     switch (j)
 %!     case 1
 %!     fputs(fd, "        final time: t1;\n");
-%!     fputs(fd, "        time step: t1 / 10000;\n");
+%!     fputs(fd, "        time step: t1 / N;\n");
 %!     fputs(fd, "        method: ms2, 0.6;\n");
 %!     case 2
 %!     fputs(fd, "        final time: t2;\n");
@@ -375,7 +376,7 @@
 %!     fputs(fd, "begin: control data;\n");
 %!     switch (j)
 %!     case 1
-%!       fputs(fd, "       output meter: closest next, 0., forever, t1 / 1000.;\n");
+%!       #fputs(fd, "       output meter: closest next, 0., forever, t1 / 1000.;\n");
 %!     case 2
 %!       fputs(fd, "     skip initial joint assembly;\n");
 %!     endswitch
@@ -547,12 +548,14 @@
 %!     endfor
 %!     figure("visible", "off");
 %!     hold on;
-%!     for i=1:numel(res)
-%!     plot(res(i).t * SI_unit_second, res(i).sol_dyn.bodies.Wkin * SI_unit_newton * SI_unit_meter, "-;Wkin;r");
-%!     plot(res(i).t * SI_unit_second, res(i).sol_dyn.bodies.Wpot * SI_unit_newton * SI_unit_meter, "-;Wpot;b");
-%!     plot(res(i).t * SI_unit_second, res(i).sol_dyn.bodies.Wdiss * SI_unit_newton * SI_unit_meter, "-;Wdiss;g");
-%!     plot(res(i).t * SI_unit_second, res(i).Wtot * SI_unit_newton * SI_unit_meter, "-;Wtot;k");
-%!     endfor
+%!     plot(res(1).t * SI_unit_second, res(1).sol_dyn.bodies.Wkin * SI_unit_newton * SI_unit_meter, "-;Wkin MBDyn;r");
+%!     plot(res(1).t * SI_unit_second, (res(1).sol_dyn.bodies.Wpot - res(1).sol_dyn.bodies.Wpot(1)) * SI_unit_newton * SI_unit_meter, "-;Wpot MBDyn;b");
+%!     plot(res(1).t * SI_unit_second, res(1).sol_dyn.bodies.Wdiss * SI_unit_newton * SI_unit_meter, "-;Wdiss MBDyn;g");
+%!     plot(res(1).t * SI_unit_second, (res(1).Wtot - res(1).Wtot(1)) * SI_unit_newton * SI_unit_meter, "-;Wtot MBDyn;k");
+%!     plot(sol_tran.t * SI_unit_second, sol_tran.Wkin * SI_unit_newton * SI_unit_meter, "--;Wkin FEM;r");
+%!     plot(sol_tran.t * SI_unit_second, sol_tran.Wpot * SI_unit_newton * SI_unit_meter, "--;Wpot FEM;b");
+%!     plot(sol_tran.t * SI_unit_second, sol_tran.Wdiss * SI_unit_newton * SI_unit_meter, "--;Wdiss FEM;g");
+%!     plot(sol_tran.t * SI_unit_second, sol_tran.Wtot * SI_unit_newton * SI_unit_meter, "--;Wtot FEM;k");
 %!     xlabel("t [s]");
 %!     ylabel("W [J]");
 %!     grid minor on;
@@ -571,6 +574,9 @@
 %!   assert(res(2).sol_dyn.bodies.Wpot(end), sol_stat.Wpot, tolWabs * abs(Wpot));
 %!   assert(max(abs(res(1).Wtot - (Wkin + Wpot))) < tolWabs * abs(Wkin + Wpot));
 %!   assert(max(abs(res(1).Wtot - res(1).Wtot(1))) < tolWrel * abs(res(1).Wtot(1)));
+%!   assert(max(abs(interp1(res(1).sol_dyn.t, res(1).sol_dyn.bodies.Wkin, sol_tran.t) - sol_tran.Wkin)) < tolWmbd * max(sol_tran.Wkin));
+%!   assert(max(abs(interp1(res(1).sol_dyn.t, res(1).sol_dyn.bodies.Wpot, sol_tran.t) - (sol_tran.Wpot + Wpot))) < tolWmbd * max(abs(sol_tran.Wpot + Wpot)));
+%!   assert(max(abs(interp1(res(1).sol_dyn.t, res(1).sol_dyn.bodies.Wdiss, sol_tran.t) - sol_tran.Wdiss)) < tolWmbd * max(sol_tran.Wdiss));
 %!   if (~isempty(filename))
 %!     fn = dir([filename, "*"]);
 %!     for i=1:numel(fn)

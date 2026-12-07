@@ -141,7 +141,7 @@
 %!   mesh.material_data.E = 700e6 / SI_unit_pascal;
 %!   mesh.material_data.nu = 0.3;
 %!   mesh.material_data.rho = rho;
-%!   [mesh.material_data.alpha, mesh.material_data.beta] = fem_pre_mat_rayleigh_damping(D, f);
+%!   mesh.material_data.beta = 1e-5 / SI_unit_second;
 %!   mesh.materials.tet10 = zeros(rows(mesh.elements.tet10), 1, "int32");
 %!   grp_idx_beam = find([[mesh.groups.tet10].id] == 1);
 %!   grp_idx_clamp = find([[mesh.groups.tria6].id] == 1);
@@ -225,7 +225,7 @@
 %!    cms_data.cond_info] = fem_ehd_pre_comp_mat_linear_mesh(mesh, load_case_dof, cms_opt, bearing_surf);
 %!   fem_ehd_pre_comp_mat_linear_mesh_cond_rpt(cms_data.cond_info);
 %!   fem_cms_export(filename, cms_data.mesh, cms_data.dof_map, cms_data.mat_ass, cms_data.cms_opt);
-%!   mesh.elements.joints(1).nodes = cms_opt.nodes.modal.number;
+%!   mesh.elements.joints(1).nodes = cms_opt.nodes.interfaces(1).number;
 %!   mesh.elements.joints(1).C = eye(6);
 %!   load_case_stat_dof.locked_dof = false(size(mesh.nodes));
 %!   dof_map = fem_ass_dof_map(mesh, load_case_stat_dof);
@@ -437,7 +437,7 @@
 %!     fputs(fd, "end: nodes;\n");
 %!     fputs(fd, "begin: elements;\n");
 %!     fprintf(fd, "        include: \"%s.elm\";\n", filename);
-%!     fputs(fd, "        joint: elem_id_ground, clamp, node_id_modal, node, node;\n");
+%!     fputs(fd, "        joint: elem_id_ground, clamp, node_id_interface1, node, node;\n");
 %!     fputs(fd, "        gravity: uniform, component, gx, gy, gz;\n");
 %!     fputs(fd, "end: elements;\n");
 %!   unwind_protect_cleanup

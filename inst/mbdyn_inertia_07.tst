@@ -173,8 +173,6 @@
 %!   cms_opt.update_binary = true;
 %!   cms_opt.invariants = true;
 %!   load_case_dof.locked_dof = false(size(mesh.nodes));
-%!   #load_case_dof.locked_dof(cms_opt.nodes.modal.number, :) = true;
-%!   #load_case_dof.locked_dof(mesh.groups.tria6(grp_idx_clamp).nodes, :) = true;
 %!   bearing_surf(1).group_idx = 3;
 %!   bearing_surf(1).group_id_interface = 103;
 %!   bearing_surf(1).material_id_interface = int32(2);
@@ -469,6 +467,8 @@
 %!   endif
 %!   res(j).Wtot = res(j).sol_dyn.bodies.Wkin + res(j).sol_dyn.bodies.Wpot + res(j).sol_dyn.bodies.Wdiss;
 %!   endfor
+%!   node_idx = [cms_data.cms_opt.nodes.modal.number, ...
+%!               cms_data.cms_opt.nodes.interfaces(2).number];
 %!   if (options.plot)
 %!     for k=1:4
 %!     for j=1:3
@@ -546,6 +546,21 @@
 %!     endfor
 %!     endif
 %!     endfor
+%!     for i=1:numel(node_idx)
+%!       Umbd = R0.' * reshape(res(1).sol_tot.bodies.def(node_idx(i), 1:3, :), 3, numel(res(1).t));
+%!       Umbd -= Umbd(:, 1);
+%!       Ufem = reshape(sol_tran.def(node_idx(i), 1:3, :), 3, numel(sol_tran.t));
+%!       for j=1:3
+%!         figure("visible", "off");
+%!         hold on;
+%!         plot(res(1).t * SI_unit_second, Umbd(j, :) * SI_unit_meter, "-;MBDyn;r");
+%!         plot(sol_tran.t * SI_unit_second, Ufem(j, :) * SI_unit_meter, "-;FEM;k");
+%!         xlabel("t [s]");
+%!         ylabel("U [m]");
+%!         grid minor on;
+%!         title(sprintf("%s displacement of node %d", {"x","y","z"}{j}, node_idx(i)));
+%!       endfor
+%!     endfor
 %!     figure("visible", "off");
 %!     hold on;
 %!     plot(res(1).t * SI_unit_second, res(1).sol_dyn.bodies.Wkin * SI_unit_newton * SI_unit_meter, "-;Wkin MBDyn;r");
@@ -577,6 +592,15 @@
 %!   assert(max(abs(interp1(res(1).sol_dyn.t, res(1).sol_dyn.bodies.Wkin, sol_tran.t) - sol_tran.Wkin)) < tolWmbd * max(sol_tran.Wkin));
 %!   assert(max(abs(interp1(res(1).sol_dyn.t, res(1).sol_dyn.bodies.Wpot, sol_tran.t) - (sol_tran.Wpot + Wpot))) < tolWmbd * max(abs(sol_tran.Wpot + Wpot)));
 %!   assert(max(abs(interp1(res(1).sol_dyn.t, res(1).sol_dyn.bodies.Wdiss, sol_tran.t) - sol_tran.Wdiss)) < tolWmbd * max(sol_tran.Wdiss));
+%!   for i=1:numel(node_idx)
+%!     Umbd = R0.' * reshape(res(1).sol_tot.bodies.def(node_idx(i), 1:3, :), 3, numel(res(1).t));
+%!     Umbd -= Umbd(:, 1);
+%!     for j=1:3
+%!       Umbd(j, :) = interp1(res(1).t, Umbd(j, :), sol_tran.t);
+%!     endfor
+%!     Ufem = reshape(sol_tran.def(node_idx(i), 1:3, :), 3, numel(sol_tran.t));
+%!     assert_simple(Umbd, Ufem, tolWmbd * max(abs(Ufem(:))));
+%!   endfor
 %!   if (~isempty(filename))
 %!     fn = dir([filename, "*"]);
 %!     for i=1:numel(fn)

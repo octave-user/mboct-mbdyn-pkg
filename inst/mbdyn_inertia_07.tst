@@ -341,7 +341,7 @@
 %!     fputs(fd, "        method: ms2, 0.6;\n");
 %!     case 2
 %!     fputs(fd, "        final time: t2;\n");
-%!     fputs(fd, "        time step: t2 / 10;\n");
+%!     fputs(fd, "        time step: t2 / 100;\n");
 %!     fputs(fd, "        method: implicit euler;\n");
 %!     endswitch
 %!     fputs(fd, "        tolerance: 1e-5, test, norm, 1e-5, test, norm;\n");

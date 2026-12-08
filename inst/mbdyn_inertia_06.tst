@@ -16,7 +16,7 @@
 %!   SI_unit_rad = 1;
 %!   Zeta = -70 * pi / 180;
 %!   Psi = 30 * pi / 180;
-%!   gn = 1000*9.81 / (SI_unit_meter / SI_unit_second^2);
+%!   gn = 500 * 9.81 / (SI_unit_meter / SI_unit_second^2);
 %!   g = gn * [cos(Zeta) * cos(Psi); cos(Zeta) * sin(Psi); sin(Zeta)];
 %!   a = 50e-3 / SI_unit_meter;
 %!   b = 10e-3 / SI_unit_meter;

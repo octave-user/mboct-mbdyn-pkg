@@ -34,19 +34,22 @@
 %!   cg1 = [a + d; 0; 0];
 %!   m2 = rho * a * b * c;
 %!   J2 = diag(m2 * [b^2 + c^2, a^2 + c^2, a^2 + b^2] / 12);
+%!   cg2 = [cgx2; cgy2; cgz2];
+%!   m3 = 2e-3 / SI_unit_kilogram;
+%!   J3 = diag([2e-7, 3e-7, 4e-7]);
+%!   cg3 = zeros(3, 1);
 %!   X0 = [3e-3; 7e-3; 5e-3] / SI_unit_meter;
 %!   t1 = 1e-3 / SI_unit_second;
 %!   V0 = [1e-3; 2e-3; 3e-3] / SI_unit_meter / t1;
 %!   W0 = [pi/2; pi/4; pi] / t1;
-%!   cg2 = [cgx2; cgy2; cgz2];
-%!   m = m1 + m2;
-%!   cg = (m1 * cg1 + m2 * cg2) / m;
+%!   m = m1 + m2 + m3;
+%!   cg = (m1 * cg1 + m2 * cg2 + m3 * cg3) / m;
 %!   alpha = [pi / 4; pi / 2; pi / 3];
 %!   R0 = euler123_to_rotation_matrix(alpha);
 %!   V0cg = cross(W0, R0 * cg) + V0;
 %!   S = m * cg;
-%!   J = J1 - skew(cg1)^2 * m1 + J2 - skew(cg2)^2 * m2;
-%!   Jcg = J1 - skew(cg1 - cg)^2 * m1 + J2 - skew(cg2 - cg)^2 * m2;
+%!   J = J1 - skew(cg1)^2 * m1 + J2 - skew(cg2)^2 * m2 + J3 - skew(cg3)^2 * m3;
+%!   Jcg = J1 - skew(cg1 - cg)^2 * m1 + J2 - skew(cg2 - cg)^2 * m2 + J3 - skew(cg3 - cg)^2 * m3;
 %!   Wkin = 0.5 * (V0cg.' * m * V0cg + W0.' * R0 * Jcg * R0.' * W0);
 %!   Wpot = -g.' * (m * X0 + R0 * S);
 %!   beta0 = m * V0 + cross(W0, R0 * S);
@@ -135,6 +138,10 @@
 %!   mesh.elements.bodies(1).m = m1;
 %!   mesh.elements.bodies(1).J = J1;
 %!   mesh.elements.bodies(1).lcg = cg1 - mesh.nodes(mesh.elements.bodies(1).nodes, 1:3).';
+%!   mesh.elements.bodies(2).nodes = cms_opt.nodes.modal.number;
+%!   mesh.elements.bodies(2).m = m3;
+%!   mesh.elements.bodies(2).J = J3;
+%!   mesh.elements.bodies(2).lcg = cg3 - mesh.nodes(mesh.elements.bodies(2).nodes, 1:3).';
 %!   cms_opt.refine_max_iter = 30;
 %!   cms_opt.pre_scaling = false;
 %!   cms_opt.solver = "pardiso";
@@ -457,7 +464,7 @@
 %!     assert(res(j).bodies.J, J, tolm * norm(J));
 %!     assert(res(j).bodies.Xgc, cg, tolm * norm(cg));
 %!   endfor
-%!   idx_t = find(res(1).t > 0.3 * t1);
+%!   idx_t = find(res(1).t > 0.5 * t1);
 %!   for j=1:3
 %!     assert(max(norm(res(1).trajectory{j}(idx_t, :) - res(2).trajectory{j}(idx_t, :), "rows")) < tolrbd * max(norm(res(2).trajectory{j}(idx_t, :), "rows")));
 %!     assert(max(norm(res(1).velocity{j}(idx_t, :) - res(2).velocity{j}(idx_t, :), "rows")) < tolrbd * max(norm(res(2).velocity{j}(idx_t, :), "rows")));

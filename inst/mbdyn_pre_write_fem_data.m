@@ -187,7 +187,7 @@ function mbdyn_pre_write_fem_data(fem_filename, Mred, Dred, Kred, Tred, X0, ured
       error("size of KTAU0red and index_KTAU0red does not match");
     endif
 
-    if (~(isreal(KTAU0red) && rows(KTAU0red) == N && columns(KTAU0red) == N && ndims(KTAU0red) ~= 3))
+    if (~(isreal(KTAU0red) && rows(KTAU0red) == N && columns(KTAU0red) == N && ndims(KTAU0red) == 3))
       error("KTAU0red must be a real N x N x M matrix");
     endif
   endif

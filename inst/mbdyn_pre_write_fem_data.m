@@ -14,7 +14,7 @@
 ## along with this program; If not, see <http://www.gnu.org/licenses/>.
 
 ## -*- texinfo -*-
-## @deftypefn {Function File} mbdyn_pre_write_fem_data(@var{fem_filename}, @var{Mred}, @var{Dred}, @var{Kred}, @var{Tred}, @var{X0}, @var{ured0}, @var{dured_dt0}, @var{diagM}, @var{m}, @var{Xgc}, @var{Jgc}, @var{node_list}, @var{Inv3}, @var{Inv4}, @var{Inv5}, @var{Inv8}, @var{Inv9}, @var{index_KTAU0red}, @var{KTAU0red})
+## @deftypefn {Function File} mbdyn_pre_write_fem_data(@var{fem_filename}, @var{Mred}, @var{Dred}, @var{Kred}, @var{Tred}, @var{X0}, @var{ured0}, @var{dured_dt0}, @var{diagM}, @var{m}, @var{Xgc}, @var{Jgc}, @var{node_list}, @var{Inv3}, @var{Inv4}, @var{Inv5}, @var{Inv8}, @var{Inv9}, @var{Inv10}, @var{Inv11}, @var{index_KTAU0red}, @var{KTAU0red})
 ##
 ## Creates a FEM input file for MBDyn's model element.
 ##
@@ -52,6 +52,10 @@
 ##
 ## @var{Inv9} @dots{} Quadratic coupling terms
 ##
+## @var{Inv10} @dots{} rotary inertia terms
+##
+## @var{Inv11} @dots{} rotary inertia terms
+##
 ## @var{index_KTAU0red} @dots{} index vector for stress stiffening matrix
 ##
 ## @var{KTAU0red} @dots{} Stress stiffening matrix
@@ -82,11 +86,13 @@
 ## 16 Inv5
 ## 17 Inv8
 ## 18 Inv9
-## 19 index_KTAU0red
-## 20 KTAU0red
+## 19 Inv10
+## 20 Inv11
+## 21 index_KTAU0red
+## 22 KTAU0red
 
-function mbdyn_pre_write_fem_data(fem_filename, Mred, Dred, Kred, Tred, X0, ured0, dured_dt0, diagM, m, Xgc, Jgc, node_list, Inv3, Inv4, Inv5, Inv8, Inv9, index_KTAU0red, KTAU0red)
-  if (nargin < 6 || nargin > 20)
+function mbdyn_pre_write_fem_data(fem_filename, Mred, Dred, Kred, Tred, X0, ured0, dured_dt0, diagM, m, Xgc, Jgc, node_list, Inv3, Inv4, Inv5, Inv8, Inv9, Inv10, Inv11, index_KTAU0red, KTAU0red)
+  if (nargin < 6 || nargin > 22)
     print_usage();
   endif
 
@@ -100,76 +106,88 @@ function mbdyn_pre_write_fem_data(fem_filename, Mred, Dred, Kred, Tred, X0, ured
 
   N = columns(Mred);
 
-  if (~ismatrix(Kred) || ~isreal(Kred) || rows(Kred) ~= N || columns(Kred) ~= N)
+  if (~ismatrix(Kred) || ~isreal(Kred) || rows(Kred) ~= N || columns(Kred) ~= N || ndims(Kred) ~= 2)
     error("Kred must be a square real matrix and must have the same dimensions like Mred");
   endif
 
-  if (~ismatrix(Dred) || ~isreal(Dred) || ~isempty(Dred) && (rows(Dred) ~= N || columns(Dred) ~= N))
+  if (~ismatrix(Dred) || ~isreal(Dred) || ~isempty(Dred) && (rows(Dred) ~= N || columns(Dred) ~= N || ndims(Dred) ~= 2))
     error("Dred must be a square real matrix and must have the same dimensions like Mred");
   endif
 
-  if (~ismatrix(Tred) || ~isreal(Tred) || columns(Tred) ~= N)
+  if (~ismatrix(Tred) || ~isreal(Tred) || columns(Tred) ~= N || ndims(Tred) ~= 2)
     error("Tred must be a square real matrix with the same numer of columns like Mred");
   endif
 
-  if (~ismatrix(X0) || ~isreal(X0) || rows(X0) ~= 3 || columns(X0) * 6 ~= rows(Tred))
+  if (~ismatrix(X0) || ~isreal(X0) || rows(X0) ~= 3 || columns(X0) * 6 ~= rows(Tred) || ndims(X0) ~= 2)
     error("X0 must be a real 3 x rows(Tred) / 6 matrix");
   endif
 
   if (nargin >= 7)
-    if (~isvector(ured0) || ~isreal(ured0) || columns(ured0) ~= 1 || rows(ured0) ~= N)
+    if (~isvector(ured0) || ~isreal(ured0) || columns(ured0) ~= 1 || rows(ured0) ~= N || ndims(ured0) ~= 2)
       error("ured0 must be real vector with the same number of rows like Mred");
     endif
   endif
 
   if (nargin >= 8)
-    if (~isvector(dured_dt0) || ~isreal(dured_dt0) || columns(dured_dt0) ~= 1 || rows(dured_dt0) ~= N)
+    if (~isvector(dured_dt0) || ~isreal(dured_dt0) || columns(dured_dt0) ~= 1 || rows(dured_dt0) ~= N || ndims(dured_dt0) ~= 2)
       error("dured_dt0 must be real vector with the same number of rows like Mred");
     endif
   endif
 
   if (nargin >= 9 && ~isempty(diagM))
-    if (~isvector(diagM) || ~isreal(diagM) || numel(diagM) ~= columns(X0) * 6)
+    if (~isvector(diagM) || ~isreal(diagM) || numel(diagM) ~= columns(X0) * 6 || ndims(diagM) ~= 1)
       error("diagM must be a real vector with the same length as the number of columns of X0");
     endif
   endif
 
   if (nargin >= 14 && ~isempty(Inv3))
-    if (~ismatrix(Inv3) || ~isreal(Inv3) || rows(Inv3) ~= 3 || columns(Inv3) ~= N)
+    if (~ismatrix(Inv3) || ~isreal(Inv3) || rows(Inv3) ~= 3 || columns(Inv3) ~= N || ndims(Inv3) ~= 2)
       error("Inv3 must be a real 3 x N matrix");
     endif
   endif
 
   if (nargin >= 15 && ~isempty(Inv4))
-    if (~ismatrix(Inv4) || ~isreal(Inv4) || rows(Inv4) ~= 3 || columns(Inv4) ~= N)
+    if (~ismatrix(Inv4) || ~isreal(Inv4) || rows(Inv4) ~= 3 || columns(Inv4) ~= N || ndims(Inv4) ~= 2)
       error("Inv4 must be a real 3 x N matrix");
     endif
   endif
 
   if (nargin >= 16 && ~isempty(Inv5))
-    if (~isreal(Inv5) || rows(Inv5) ~= 3 || columns(Inv5) ~= N || size(Inv5, 3) ~= N)
+    if (~isreal(Inv5) || rows(Inv5) ~= 3 || columns(Inv5) ~= N || size(Inv5, 3) ~= N || ndims(Inv5) ~= 3)
       error("Inv5 must be a real 3 x N x N matrix");
     endif
   endif
 
   if (nargin >= 17 && ~isempty(Inv8))
-    if (~isreal(Inv8) || rows(Inv8) ~= 3 || columns(Inv8) ~= 3 || size(Inv8, 3) ~= N)
+    if (~isreal(Inv8) || rows(Inv8) ~= 3 || columns(Inv8) ~= 3 || size(Inv8, 3) ~= N || ndims(Inv8) ~= 3)
       error("Inv8 must be a real 3 x 3 x N matrix");
     endif
   endif
 
   if (nargin >= 18 && ~isempty(Inv9))
-    if (~isreal(Inv9) || rows(Inv9) ~= 3 || columns(Inv9) ~= 3 || size(Inv9, 3) ~= N  || size(Inv9, 4) ~= N)
+    if (~isreal(Inv9) || rows(Inv9) ~= 3 || columns(Inv9) ~= 3 || size(Inv9, 3) ~= N  || size(Inv9, 4) ~= N || ndims(Inv9) ~= 4)
       error("Inv9 must be a real 3 x 3 x N x N matrix");
     endif
   endif
 
-  if (nargin >= 19 && ~isempty(KTAU0red))
+  if (nargin >= 19 && ~isempty(Inv10))
+    if (~isreal(Inv10) || rows(Inv10) ~= 3 || columns(Inv10) ~= 3 || size(Inv10, 3) ~= N || ndims(Inv10) ~= 3)
+      error("Inv10 must be a real 3 x 3 x N matrix");
+    endif
+  endif
+
+  if (nargin >= 20 && ~isempty(Inv11))
+    if (~isreal(Inv11) || rows(Inv11) ~= 3 || columns(Inv11) ~= N || ndims(Inv11) ~= 2)
+      error("Inv11 must be a real 3 x N matrix");
+    endif
+  endif
+
+  if (nargin >= 21 && ~isempty(KTAU0red))
     if (~(isvector(index_KTAU0red) && numel(index_KTAU0red) == size(KTAU0red, 3)))
       error("size of KTAU0red and index_KTAU0red does not match");
     endif
 
-    if (~(isreal(KTAU0red) && rows(KTAU0red) == N && columns(KTAU0red) == N))
+    if (~(isreal(KTAU0red) && rows(KTAU0red) == N && columns(KTAU0red) == N && ndims(KTAU0red) ~= 3))
       error("KTAU0red must be a real N x N x M matrix");
     endif
   endif
@@ -343,7 +361,33 @@ function mbdyn_pre_write_fem_data(fem_filename, Mred, Dred, Kred, Tred, X0, ured
       fprintf(fd, "**\n");
     endif
 
-    if (nargin >= 19 && ~isempty(KTAU0red))
+    if (nargin >= 19 && ~isempty(Inv10))
+      fprintf(fd, "**\n");
+      fprintf(fd, "** RECORD GROUP 20, INVARIANT 10\n");
+
+      for i=1:rows(Inv10)
+        for j=1:size(Inv10, 3)
+          fprintf(fd, "%.16e ", Inv10(i, :,  j));
+        endfor
+        fprintf(fd, "\n");
+      endfor
+
+      fprintf(fd, "**\n");
+    endif
+
+    if (nargin >= 20 && ~isempty(Inv11))
+      fprintf(fd, "**\n");
+      fprintf(fd, "** RECORD GROUP 21, INVARIANT 11\n");
+
+      for i=1:rows(Inv11)
+        fprintf(fd, "%.16e ", Inv11(i, :));
+        fprintf(fd, "\n");
+      endfor
+
+      fprintf(fd,"**\n");
+    endif
+
+    if (nargin >= 21 && ~isempty(KTAU0red))
       fprintf(fd, "**\n");
       fprintf(fd, "** RECORD GROUP 19, MODAL STRESS STIFFENING MATRIX\n");
       fprintf(fd, "%d\n", size(KTAU0red, 3));

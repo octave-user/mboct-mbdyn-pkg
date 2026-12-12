@@ -36,7 +36,7 @@
 %!   J2 = diag(m2 * [b^2 + c^2, a^2 + c^2, a^2 + b^2] / 12);
 %!   cg2 = [cgx2; cgy2; cgz2];
 %!   m3 = 2e-3 / SI_unit_kilogram;
-%!   J3 = diag([2e-7, 3e-7, 4e-7]);
+%!   J3 = diag([2e-7, 3e-7, 4e-7]) / (SI_unit_kilogram * SI_unit_meter^2);
 %!   cg3 = zeros(3, 1);
 %!   X0 = [3e-3; 7e-3; 5e-3] / SI_unit_meter;
 %!   t1 = 1e-3 / SI_unit_second;

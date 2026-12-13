@@ -58,7 +58,7 @@
 %!   Wpot = -g.' * (m * X0 + R0 * S);
 %!   tolm = 1e-4;
 %!   tolWabs = 2e-4;
-%!   tolWrel = 2e-4;
+%!   tolWrel = 1e-6;
 %!   tolWmbd = 5e-3;
 %!   options.interactive = false;
 %!   options.plot = false;
@@ -598,7 +598,7 @@
 %!   assert(res(1).sol_dyn.bodies.Wpot(1), Wpot, tolWabs * abs(Wpot));
 %!   assert(res(2).sol_dyn.bodies.Wpot(end), sol_stat.Wpot, tolWabs * abs(Wpot));
 %!   assert(max(abs(res(1).Wtot - (Wkin + Wpot))) < tolWabs * abs(Wkin + Wpot));
-%!   assert(max(abs(res(1).Wtot - res(1).Wtot(1))) < tolWrel * abs(res(1).Wtot(1)));
+%!   assert(max(abs(res(1).Wtot - res(1).Wtot(1))) < tolWrel * max(res(1).sol_dyn.bodies.Wkin));
 %!   assert(max(abs(interp1(res(1).sol_dyn.t, res(1).sol_dyn.bodies.Wkin, sol_tran.t) - sol_tran.Wkin)) < tolWmbd * max(sol_tran.Wkin));
 %!   assert(max(abs(interp1(res(1).sol_dyn.t, res(1).sol_dyn.bodies.Wpot, sol_tran.t) - (sol_tran.Wpot + Wpot))) < tolWmbd * max(abs(sol_tran.Wpot + Wpot)));
 %!   assert(max(abs(interp1(res(1).sol_dyn.t, res(1).sol_dyn.bodies.Wdiss, sol_tran.t) - sol_tran.Wdiss)) < tolWmbd * max(sol_tran.Wdiss));

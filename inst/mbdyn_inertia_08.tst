@@ -36,8 +36,14 @@
 %!   m2 = -d1^2 * pi / 4 * c * rho;
 %!   J2 = diag(m2 * [repmat((3 * (d1 / 2)^2 + c^2) / 12, 1, 2), (d1 / 2)^2 / 2]);
 %!   cg2 = [l1; 0; 0];
-%!   m = m1 + 2 * m2;
-%!   Jcg = J1 + 2 * (J2 - m2 * skew(cg2) * skew(cg2));
+%!   m3 = 1.5e-3 / SI_unit_kilogram;
+%!   J3 = zeros(3, 3) / (SI_unit_kilogram * SI_unit_meter^2);
+%!   cg3 = [l1; 0; 0];
+%!   m4 = m3;
+%!   J4 = J3;
+%!   cg4 = [-l1; 0; 0];
+%!   m = m1 + 2 * m2 + m3 + m4;
+%!   Jcg = J1 + 2 * (J2 - m2 * skew(cg2)^2) + J3 - m3 * skew(cg3)^2 + J4 - m4 * skew(cg4)^2;
 %!   X0 = [3e-3; 7e-3; 5e-3] / SI_unit_meter;
 %!   t1 = 0.5 / SI_unit_second;
 %!   V0 = zeros(3, 1);
@@ -47,12 +53,12 @@
 %!   R0 = euler123_to_rotation_matrix(alpha);
 %!   V0cg = cross(W0, R0 * cg) + V0;
 %!   S = m * cg;
-%!   J = Jcg - skew(cg) * skew(cg) * m;
+%!   J = Jcg - skew(cg)^2 * m;
 %!   Wkin = 0.5 * (V0cg.' * m * V0cg + W0.' * R0 * Jcg * R0.' * W0);
 %!   Wpot = -g.' * (m * X0 + R0 * S);
 %!   tolm = 1e-4;
 %!   tolWabs = 5e-5;
-%!   tolWrel = 5e-5;
+%!   tolWrel = 1e-5;
 %!   options.interactive = false;
 %!   options.plot = true;
 %!   options.verbose = false;
@@ -157,6 +163,14 @@
 %!   mesh.nodes(cms_opt.nodes.interfaces(2).number, 1:3) = [-l1 + cgx, cgy, cgz];
 %!   mesh.elements.rbe3(1) = fem_pre_mesh_rbe3_from_surf(mesh, 3, cms_opt.nodes.interfaces(1).number, "tria6");
 %!   mesh.elements.rbe3(2) = fem_pre_mesh_rbe3_from_surf(mesh, 4, cms_opt.nodes.interfaces(2).number, "tria6");
+%!   mesh.elements.bodies(1).nodes = cms_opt.nodes.interfaces(1).number;
+%!   mesh.elements.bodies(1).m = m3;
+%!   mesh.elements.bodies(1).J = J3;
+%!   mesh.elements.bodies(1).lcg = cg + cg3 - mesh.nodes(mesh.elements.bodies(1).nodes, 1:3).';
+%!   mesh.elements.bodies(2).nodes = cms_opt.nodes.interfaces(2).number;
+%!   mesh.elements.bodies(2).m = m4;
+%!   mesh.elements.bodies(2).J = J4;
+%!   mesh.elements.bodies(2).lcg = cg + cg4 - mesh.nodes(mesh.elements.bodies(2).nodes, 1:3).';
 %!   cms_opt.refine_max_iter = 30;
 %!   cms_opt.pre_scaling = false;
 %!   cms_opt.solver = "pardiso";
@@ -262,12 +276,8 @@
 %!     for i=1:3
 %!       fprintf(fd, "set: real X0%d = %.16e;\n", i, X0(i));
 %!     endfor
-%!     fprintf(fd, "set: real m = %.16e;\n", m);
 %!     for i=1:3
 %!       fprintf(fd, "set: real cg%s = %.16e;\n", {"x","y","z"}{i}, cg(i));
-%!     endfor
-%!     for i=1:3
-%!       fprintf(fd, "set: real J%s = %.16e;\n", {"xx","yy","zz"}{i}, Jcg(i, i));
 %!     endfor
 %!     for i=1:3
 %!       fprintf(fd, "set: real V0%s = %.16e;\n", {"x", "y", "z"}{i}, V0(i));
@@ -516,7 +526,7 @@
 %!   assert(res.bodies.Xgc, cg, tolm * norm(cg));
 %!   assert(res.sol_dyn.bodies.Wpot(1), Wpot, tolWabs * abs(Wkin + Wpot));
 %!   assert(max(abs(res.Wtot - (Wkin + Wpot))) < tolWabs * abs(Wkin + Wpot));
-%!   assert(max(abs(res.Wtot - res.Wtot(1))) < tolWrel * abs(res.Wtot(1)));
+%!   assert(max(abs(res.Wtot - res.Wtot(1))) < tolWrel * max(res.sol_dyn.bodies.Wkin));
 %!   if (~isempty(filename))
 %!     fn = dir([filename, "*"]);
 %!     for i=1:numel(fn)

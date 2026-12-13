@@ -174,11 +174,19 @@ function mbdyn_pre_write_fem_data(fem_filename, Mred, Dred, Kred, Tred, X0, ured
     if (~isreal(Inv10) || rows(Inv10) ~= 3 || columns(Inv10) ~= 3 || size(Inv10, 3) ~= N || ndims(Inv10) ~= 3)
       error("Inv10 must be a real 3 x 3 x N matrix");
     endif
+    if (~any(Inv10(:)))
+      ## If there were no rigid bodies in the FEM model Inv10 is not needed
+      Inv10 = [];
+    endif
   endif
 
   if (nargin >= 20 && ~isempty(Inv11))
     if (~isreal(Inv11) || rows(Inv11) ~= 3 || columns(Inv11) ~= N || ndims(Inv11) ~= 2)
       error("Inv11 must be a real 3 x N matrix");
+    endif
+    if (~any(Inv11(:)))
+      ## If there were no rigid bodies in the FEM model Inv11 is not needed
+      Inv11 = [];
     endif
   endif
 

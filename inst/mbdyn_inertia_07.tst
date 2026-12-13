@@ -34,11 +34,17 @@
 %!   m2 = -d1^2 * pi / 4 * c * rho;
 %!   J2 = diag(m2 * [repmat((3 * (d1 / 2)^2 + c^2) / 12, 1, 2), (d1 / 2)^2 / 2]);
 %!   cg2 = [l1; 0; 0];
-%!   m = m1 + 2 * m2;
-%!   Jcg = J1 + 2 * (J2 - m2 * skew(cg2) * skew(cg2));
+%!   m3 = 1.5e-3 / SI_unit_kilogram;
+%!   J3 = diag([1e-8, 2e-8, 3e-8]) / (SI_unit_kilogram * SI_unit_meter^2);
+%!   cg3 = [l1; 0; 0];
+%!   m4 = m3;
+%!   J4 = J3;
+%!   cg4 = [-l1; 0; 0];
+%!   m = m1 + 2 * m2 + m3 + m4;
+%!   Jcg = J1 + 2 * (J2 - m2 * skew(cg2)^2) + J3 - m3 * skew(cg3)^2 + J4 - m4 * skew(cg4)^2;
 %!   X0 = [3e-3; 7e-3; 5e-3] / SI_unit_meter;
-%!   N = 1000;
-%!   t1 = 0.1 / SI_unit_second;
+%!   N = 5000;
+%!   t1 = 0.01 / SI_unit_second;
 %!   t2 = 10 / SI_unit_second;
 %!   V0 = zeros(3, 1);
 %!   W0 = zeros(3, 1);
@@ -141,7 +147,7 @@
 %!   mesh.material_data.E = 700e6 / SI_unit_pascal;
 %!   mesh.material_data.nu = 0.3;
 %!   mesh.material_data.rho = rho;
-%!   mesh.material_data.beta = 1e-4 / SI_unit_second;
+%!   mesh.material_data.beta = 1e-6 / SI_unit_second;
 %!   mesh.materials.tet10 = zeros(rows(mesh.elements.tet10), 1, "int32");
 %!   grp_idx_beam = find([[mesh.groups.tet10].id] == 1);
 %!   grp_idx_clamp = find([[mesh.groups.tria6].id] == 1);
@@ -162,6 +168,14 @@
 %!                                                     cms_opt.nodes.interfaces(2).number, ...
 %!                                                     cms_opt.nodes.modal.number], ...
 %!                                                    "tria6");
+%!   mesh.elements.bodies(1).nodes = cms_opt.nodes.interfaces(1).number;
+%!   mesh.elements.bodies(1).m = m3;
+%!   mesh.elements.bodies(1).J = J3;
+%!   mesh.elements.bodies(1).lcg = cg + cg3 - mesh.nodes(mesh.elements.bodies(1).nodes, 1:3).';
+%!   mesh.elements.bodies(2).nodes = cms_opt.nodes.interfaces(2).number;
+%!   mesh.elements.bodies(2).m = m4;
+%!   mesh.elements.bodies(2).J = J4;
+%!   mesh.elements.bodies(2).lcg = cg + cg4 - mesh.nodes(mesh.elements.bodies(2).nodes, 1:3).';
 %!   cms_opt.refine_max_iter = 30;
 %!   cms_opt.pre_scaling = false;
 %!   cms_opt.solver = "pardiso";
@@ -303,12 +317,8 @@
 %!     for i=1:3
 %!       fprintf(fd, "set: real X0%d = %.16e;\n", i, X0(i));
 %!     endfor
-%!     fprintf(fd, "set: real m = %.16e;\n", m);
 %!     for i=1:3
 %!       fprintf(fd, "set: real cg%s = %.16e;\n", {"x","y","z"}{i}, cg(i));
-%!     endfor
-%!     for i=1:3
-%!       fprintf(fd, "set: real J%s = %.16e;\n", {"xx","yy","zz"}{i}, Jcg(i, i));
 %!     endfor
 %!     for i=1:3
 %!       fprintf(fd, "set: real V0%s = %.16e;\n", {"x", "y", "z"}{i}, V0(i));
@@ -595,11 +605,10 @@
 %!   for i=1:numel(node_idx)
 %!     Umbd = R0.' * reshape(res(1).sol_tot.bodies.def(node_idx(i), 1:3, :), 3, numel(res(1).t));
 %!     Umbd -= Umbd(:, 1);
-%!     for j=1:3
-%!       Umbd(j, :) = interp1(res(1).t, Umbd(j, :), sol_tran.t);
-%!     endfor
 %!     Ufem = reshape(sol_tran.def(node_idx(i), 1:3, :), 3, numel(sol_tran.t));
-%!     assert_simple(Umbd, Ufem, tolWmbd * max(abs(Ufem(:))));
+%!     for j=1:3
+%!       assert_simple(interp1(res(1).sol_dyn.t, Umbd(j, :), sol_tran.t), Ufem(j, :), tolWmbd * max(abs(Ufem(:))));
+%!     endfor
 %!   endfor
 %!   if (~isempty(filename))
 %!     fn = dir([filename, "*"]);

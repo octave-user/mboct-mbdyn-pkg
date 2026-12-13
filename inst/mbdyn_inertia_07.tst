@@ -61,7 +61,7 @@
 %!   tolWrel = 2e-4;
 %!   tolWmbd = 5e-3;
 %!   options.interactive = false;
-%!   options.plot = true;
+%!   options.plot = false;
 %!   options.verbose = false;
 %!   options.number_of_threads = mbdyn_solver_num_threads_default();
 %!   if (options.plot)

@@ -29,7 +29,7 @@
 %!   cgz = 3e-3 / SI_unit_meter;
 %!   h = 2e-3 / SI_unit_meter;
 %!   rho = 2700 / (SI_unit_kilogram / SI_unit_meter^3);
-%!   E = 0.7e6 / SI_unit_pascal;
+%!   E = 1.4e6 / SI_unit_pascal;
 %!   nu = 0.3;
 %!   m1 = rho * a * b * c;
 %!   J1 = diag(m1 * [b^2 + c^2, a^2 + c^2, a^2 + b^2] / 12);

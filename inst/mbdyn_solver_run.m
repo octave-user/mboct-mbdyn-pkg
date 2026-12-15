@@ -40,6 +40,8 @@
 ##
 ## @var{verbose} @dots{} If true the command is displayed before it is executed.
 ##
+## @var{f_pedantic} @dots{} If true lots of warnings are displayed
+##
 ## @var{mbdyn_command} @dots{} The default command to run MBDyn (e.g. "mbdyn -C").
 ##
 ## @var{output_file} @dots{} File name for output data.

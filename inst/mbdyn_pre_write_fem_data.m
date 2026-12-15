@@ -135,7 +135,7 @@ function mbdyn_pre_write_fem_data(fem_filename, Mred, Dred, Kred, Tred, X0, ured
   endif
 
   if (nargin >= 9 && ~isempty(diagM))
-    if (~isvector(diagM) || ~isreal(diagM) || numel(diagM) ~= columns(X0) * 6 || ndims(diagM) ~= 1)
+    if (~isvector(diagM) || ~isreal(diagM) || numel(diagM) ~= columns(X0) * 6 || ndims(diagM) ~= 2)
       error("diagM must be a real vector with the same length as the number of columns of X0");
     endif
   endif

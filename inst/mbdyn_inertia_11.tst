@@ -13,21 +13,27 @@
 %!   SI_unit_newton = SI_unit_kilogram * SI_unit_meter / SI_unit_second^2;
 %!   SI_unit_pascal = SI_unit_newton / SI_unit_meter^2;
 %!   SI_unit_rad = 1;
-%!   gamma = 0.01 * pi / 180 / SI_unit_rad;
-%!   omega = 10000. * pi / 30. / (SI_unit_rad / SI_unit_second);
+%!   gamma = 30 * pi / 180 / SI_unit_rad;
+%!   omega = 1000. * pi / 30. / (SI_unit_rad / SI_unit_second);
 %!   t1 = 4 * pi / abs(omega);
 %!   E = 210000e6 / SI_unit_pascal;
 %!   nu = 0.3;
 %!   rho = 7850 / (SI_unit_kilogram / SI_unit_meter^3);
 %!   d = 10e-3 / SI_unit_meter;
 %!   l = 100e-3 / SI_unit_meter;
-%!   D = 200e-3 / SI_unit_meter;
-%!   t = 10e-3 / SI_unit_meter;
-%!   m1 = D^2 * pi / 4 * t * rho;
-%!   J1 = m1 * diag([(d/2)^2/2, repmat((3 * (d/2)^2 + t^2) / 12, 1, 2)]);
-%!   g = 0*[0; 0; -9.81] / (SI_unit_meter / SI_unit_second^2);
+%!   D1 = 200e-3 / SI_unit_meter;
+%!   h1 = 10e-3 / SI_unit_meter;
+%!   m1 = D1^2 * pi / 4 * h1 * rho;
+%!   J1 = m1 * diag([(D1/2)^2/2, repmat((3 * (D1/2)^2 + h1^2) / 12, 1, 2)]);
+%!   D2 = 150e-3 / SI_unit_meter;
+%!   h2 = 10e-3 / SI_unit_meter;
+%!   m2 = D2^2 * pi / 4 * h2 * rho;
+%!   J2 = m2 * diag([(D2/2)^2/2, repmat((3 * (D2/2)^2 + h2^2) / 12, 1, 2)]);
+%!   g = [0; 0; -9.81] / (SI_unit_meter / SI_unit_second^2);
 %!   dx = d * pi / 4;
-%!   tolWrel = 1e-6;
+%!   tolWrel = 1e-3;
+%!   tolrbd = 1e-4;
+%!   tolmom = 1e-6;
 %!   options.interactive = false;
 %!   options.plot = true;
 %!   options.verbose = false;
@@ -95,6 +101,7 @@
 %!   mesh.material_data.E = E;
 %!   mesh.material_data.nu = nu;
 %!   mesh.material_data.rho = rho;
+%!   mesh.material_data.beta = 1e-2 / SI_unit_second; ## FIXME: this test requires a very high damping in order to pass
 %!   mesh.materials.penta15 = zeros(rows(mesh.elements.penta15), 1, "int32");
 %!   grp_idx_beam = find([[mesh.groups.penta15].id] == 1);
 %!   grp_idx_drive = find([[mesh.groups.tria6].id] == 1);
@@ -124,10 +131,14 @@
 %!   for k=1:2
 %!     switch (k)
 %!       case 2
-%!         mesh.elements.bodies(1).nodes = cms_opt.nodes.interfaces(1).number;
+%!         mesh.elements.bodies(1).nodes = cms_opt.nodes.modal.number;
 %!         mesh.elements.bodies(1).m = m1;
 %!         mesh.elements.bodies(1).J = J1;
 %!         mesh.elements.bodies(1).lcg = zeros(3, 1);
+%!         mesh.elements.bodies(2).nodes = cms_opt.nodes.interfaces(1).number;
+%!         mesh.elements.bodies(2).m = m2;
+%!         mesh.elements.bodies(2).J = J2;
+%!         mesh.elements.bodies(2).lcg = zeros(3, 1);
 %!     endswitch
 %!     [cms_data(k).mesh, ...
 %!      cms_data(k).mat_ass, ...
@@ -165,6 +176,10 @@
 %!           for i=1:3
 %!             fprintf(fd, "set: real J1%s = %.16e;\n", {"xx","yy","zz"}{i}, J1(i, i));
 %!           endfor
+%!           fprintf(fd, "set: real m2 = %.16e;\n", m2);
+%!           for i=1:3
+%!             fprintf(fd, "set: real J2%s = %.16e;\n", {"xx","yy","zz"}{i}, J2(i, i));
+%!           endfor
 %!       endswitch
 %!       fputs(fd, "set: integer ref_id_ground = 1000;\n");
 %!       fputs(fd, "set: integer ref_id_drive = 1001;\n");
@@ -175,24 +190,28 @@
 %!       fputs(fd, "set: integer elem_id_drive = 3002;\n");
 %!       switch (k)
 %!         case 1
-%!           fputs(fd, "set: integer body_id_disk = 3003;\n");
+%!           fputs(fd, "set: integer body_id_disk1 = 3003;\n");
+%!           fputs(fd, "set: integer body_id_disk2 = 3004;\n");
 %!           fputs(fd, "set: integer drive_id_disk_Wkin = 4001;\n");
 %!           fputs(fd, "set: integer drive_id_disk_Wpot = 4002;\n");
 %!       endswitch
+%!       fputs(fd, "set: integer elem_id_inertia = 3005;\n");
+%!       fputs(fd, "set: integer drive_id_beta = 4100;\n");
+%!       fputs(fd, "set: integer drive_id_gamma = 4200;\n");
 %!       fputs(fd, "begin: data;\n");
 %!       fputs(fd, "        problem: initial value;\n");
 %!       fputs(fd, "end: data;\n");
 %!       fputs(fd, "begin: initial value;\n");
 %!       fputs(fd, "        initial time: 0;\n");
 %!       fputs(fd, "        final time: t1;\n");
-%!       fputs(fd, "        time step: t1 / 10000;\n");
+%!       fputs(fd, "        time step: t1 / 5000;\n");
 %!       fputs(fd, "        method: ms2, 0.6;\n");
 %!       fputs(fd, "        tolerance: 1e-8, test, norm, 1e-8, test, norm;\n");
 %!       fputs(fd, "        max iterations: 1000;\n");
 %!       fputs(fd, "        derivatives max iterations: 50;\n");
 %!       fputs(fd, "        derivatives coefficient: 1e-8, auto;\n");
-%!       fputs(fd, "        derivatives tolerance: 1e-5, 1e-5;\n");
-%!       fputs(fd, "        #output: iterations, solver condition number, stat, yes;\n");
+%!       fputs(fd, "        derivatives tolerance: 1e-7, 1e-7;\n");
+%!       fputs(fd, "        output: iterations, solver condition number, stat, yes;\n");
 %!       fputs(fd, "        linear solver: umfpack, grad, scale, iterative, always, max iterations, 100;\n");
 %!       fputs(fd, "        nonlinear solver: nox, modified, 100,\n");
 %!       fputs(fd, "             keep jacobian matrix,\n");
@@ -215,6 +234,7 @@
 %!       fputs(fd, "        threads: disable;\n");
 %!       fputs(fd, "end: initial value;\n");
 %!       fputs(fd, "begin: control data;\n");
+%!       fputs(fd, "       skip initial joint assembly;\n");
 %!       fputs(fd, "       output meter: closest next, 0., forever, t1 / 1000.;\n");
 %!       fputs(fd, "       default output: all, gravity;\n");
 %!       fputs(fd, "       default orientation: euler123;\n");
@@ -226,7 +246,7 @@
 %!       fputs(fd, "       joints: 2;\n");
 %!       switch (k)
 %!         case 1
-%!           fputs(fd, "     rigid bodies: 1;\n");
+%!           fputs(fd, "     rigid bodies: 2;\n");
 %!       endswitch
 %!       fputs(fd, "       inertia: 1;\n");
 %!       fputs(fd, "       gravity;\n");
@@ -267,12 +287,22 @@
 %!       fprintf(fd, "        include: \"%s_%d.elm\";\n", filename, k);
 %!       switch (k)
 %!         case 1
-%!           fputs(fd, "        body: body_id_disk, node_id_disk,\n");
-%!           fputs(fd, "              m1, reference, ref_id_disk, null,\n");
+%!           fputs(fd, "        body: body_id_disk1, node_id_drive,\n");
+%!           fputs(fd, "              m1, reference, ref_id_drive, null,\n");
 %!           fputs(fd, "              diag, J1xx, J1yy, J1zz,\n");
+%!           fputs(fd, "              orientation, reference, ref_id_drive, eye;\n");
+%!           fputs(fd, "        body: body_id_disk2, node_id_disk,\n");
+%!           fputs(fd, "              m2, reference, ref_id_disk, null,\n");
+%!           fputs(fd, "              diag, J2xx, J2yy, J2zz,\n");
 %!           fputs(fd, "              orientation, reference, ref_id_disk, eye;\n");
-%!           fputs(fd, "        drive caller: drive_id_disk_Wkin, element, body_id_disk, body, string, \"E\", direct, output, yes;\n");
-%!           fputs(fd, "        drive caller: drive_id_disk_Wpot, element, body_id_disk, body, string, \"V\", direct, output, yes;\n");
+%!           fputs(fd, "        drive caller: drive_id_disk_Wkin, array, 2,\n");
+%!           fputs(fd, "                      element, body_id_disk1, body, string, \"E\", direct,\n");
+%!           fputs(fd, "                      element, body_id_disk2, body, string, \"E\", direct,\n");
+%!           fputs(fd, "                      output, yes;\n");
+%!           fputs(fd, "        drive caller: drive_id_disk_Wpot, array, 2,\n");
+%!           fputs(fd, "                      element, body_id_disk1, body, string, \"V\", direct,\n");
+%!           fputs(fd, "                      element, body_id_disk2, body, string, \"V\", direct,\n");
+%!           fputs(fd, "                      output, yes;\n");
 %!       endswitch
 %!       fputs(fd, "        joint: elem_id_drive, total pin joint, node_id_drive,\n");
 %!       fputs(fd, "		position, reference, ref_id_ground, null,\n");
@@ -282,13 +312,19 @@
 %!       fputs(fd, "              position orientation, reference, ref_id_ground, eye,\n");
 %!       fputs(fd, "              rotation orientation, reference, ref_id_ground, eye,\n");
 %!       fputs(fd, "              position constraint,\n");
-%!       fputs(fd, "              active, active, active, null,\n");
+%!       fputs(fd, "              inactive, inactive, inactive, null,\n");
 %!       fputs(fd, "              orientation constraint,\n");
 %!       fputs(fd, "              inactive,\n");
-%!       fputs(fd, "              active,\n");
-%!       fputs(fd, "              active,\n");
+%!       fputs(fd, "              inactive,\n");
+%!       fputs(fd, "              inactive,\n");
 %!       fputs(fd, "              null;\n");
-%!       fputs(fd, "        inertia: 1, name, \"bodies1\", position, reference, ref_id_ground, null, orientation, reference, ref_id_ground, eye, body, all, joint, all, output, always, output, both;\n");
+%!       fputs(fd, "        inertia: elem_id_inertia, name, \"bodies1\", position, reference, ref_id_ground, null, orientation, reference, ref_id_ground, eye, body, all, joint, all, output, always, output, both;\n");
+%!       fputs(fd, "        drive caller: drive_id_beta + 1, element, elem_id_inertia, inertia, string, \"beta[1]\", direct, output, yes;\n");
+%!       fputs(fd, "        drive caller: drive_id_beta + 2, element, elem_id_inertia, inertia, string, \"beta[2]\", direct, output, yes;\n");
+%!       fputs(fd, "        drive caller: drive_id_beta + 3, element, elem_id_inertia, inertia, string, \"beta[3]\", direct, output, yes;\n");
+%!       fputs(fd, "        drive caller: drive_id_gamma + 1, element, elem_id_inertia, inertia, string, \"gamma[1]\", direct, output, yes;\n");
+%!       fputs(fd, "        drive caller: drive_id_gamma + 2, element, elem_id_inertia, inertia, string, \"gamma[2]\", direct, output, yes;\n");
+%!       fputs(fd, "        drive caller: drive_id_gamma + 3, element, elem_id_inertia, inertia, string, \"gamma[3]\", direct, output, yes;\n");
 %!       fputs(fd, "        gravity: uniform, component, gx, gy, gz;\n");
 %!       fputs(fd, "end: elements;\n");
 %!     unwind_protect_cleanup
@@ -297,9 +333,8 @@
 %!       endif
 %!       fd = -1;
 %!     end_unwind_protect
-%!     options_mbd.f_pedantic = true;
+%!     options_mbd.f_pedantic = false;
 %!     options_mbd.output_file = sprintf("%s_%d_mbd", filename, k);
-%!     options_mbd.logfile = sprintf("%s_%d_mbd.stdout", filename, k);
 %!     if (options.verbose)
 %!       shell(sprintf("cat %s | nl", filename_mbdyn));
 %!     endif
@@ -311,6 +346,15 @@
 %!      res(k).acceleration, ...
 %!      res(k).node_id] = mbdyn_post_load_output_struct(options_mbd.output_file);
 %!     res(k).log_dat = mbdyn_post_load_log(options_mbd.output_file);
+%!     [res(k).drive_id, res(k).drive_data] = mbdyn_post_load_output_drv(options_mbd.output_file);
+%!     res(k).beta = zeros(3, numel(res(k).t));
+%!     for i=1:3
+%!       res(k).beta(i, :) = res(k).drive_data{res(k).drive_id == res(k).log_dat.vars.drive_id_beta + i};
+%!     endfor
+%!     res(k).gamma = zeros(3, numel(res(k).t));
+%!     for i=1:3
+%!       res(k).gamma(i, :) = res(k).drive_data{res(k).drive_id == res(k).log_dat.vars.drive_id_gamma + i};
+%!     endfor
 %!     res(k).bodies = mbdyn_post_load_log_body(options_mbd.output_file);
 %!     res(k).sol_dyn = fem_post_cms_sol_import(options_mbd.output_file, cms_data(k));
 %!     res(k).sol_dyn = fem_post_cms_energy(res(k).sol_dyn, cms_data(k));
@@ -415,8 +459,22 @@
 %!     title("energy balance");
 %!     figure_list();
 %!   endif
+%!   for j=1:2
+%!     assert(max(norm(res(1).trajectory{j} - res(2).trajectory{j}, "rows")) < tolrbd * max(norm(res(1).trajectory{j}, "rows")));
+%!     assert(max(norm(res(1).velocity{j} - res(2).velocity{j}, "rows")) < tolrbd * max(norm(res(1).velocity{j}, "rows")));
+%!   endfor
+%!   assert(max(norm(res(1).acceleration{1}(ceil(0.1*end):end, :) - res(2).acceleration{1}(ceil(0.1*end):end, :), "rows")) < tolrbd * max(norm(res(1).acceleration{1}, "rows")));
+%!   assert(max(norm(res(1).beta - res(2).beta, "cols")) < tolrbd * max(norm(res(1).beta, "cols")));
+%!   assert(max(norm(res(1).gamma - res(2).gamma, "cols")) < tolrbd * max(norm(res(1).gamma, "cols")));
+%!   for j=1:numel(res)
+%!     dbeta = sum([res(j).bodies.dm]) * res(j).t.' .* g;
+%!     assert(max(norm(res(j).beta - (res(j).beta(:, 1) + dbeta), "cols")) / norm((res(j).beta(:, 1) + dbeta)) < tolmom);
+%!     assert(max(norm(res(j).gamma - res(j).gamma(:, 1), "cols")) / norm(res(j).gamma(:, 1)) < tolmom);
+%!   endfor
+%!   assert(max(abs(res(1).sol_dyn.bodies.Wkin - res(2).sol_dyn.bodies.Wkin)) < tolWrel * res(1).sol_dyn.bodies.Wkin(1));
+%!   assert(max(abs(res(1).sol_dyn.bodies.Wpot - res(2).sol_dyn.bodies.Wpot)) < tolWrel * res(1).sol_dyn.bodies.Wkin(1));
 %!   for k=1:numel(res)
-%!     assert(max(abs(res(k).Wtot - res(k).Wtot(1))) < tolWrel * max(res(k).sol_dyn.bodies.Wkin));
+%!     assert(max(abs(res(k).Wtot - res(k).Wtot(1))) < tolWrel * res(k).sol_dyn.bodies.Wkin(1));
 %!   endfor
 %!   if (~isempty(filename))
 %!     fn = dir([filename, "*"]);

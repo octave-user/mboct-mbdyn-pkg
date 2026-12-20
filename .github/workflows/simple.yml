@@ -45,7 +45,7 @@ jobs:
         run: |
            sudo apt-get install libglu1-mesa
            GMSH_URL="http://www.gmsh.info/bin/Linux/"
-           GMSH_VERSION="stable"
+           GMSH_VERSION="4.15.2"
            GMSH_TAR="gmsh-${GMSH_VERSION}-Linux64.tgz"
            wget "${GMSH_URL}${GMSH_TAR}"
            tar -zxvf "${GMSH_TAR}"
@@ -108,7 +108,7 @@ jobs:
           MBD_ARGS_ENABLE="--enable-octave --enable-multithread --disable-Werror --enable-install_test_progs"
           MBD_REPO="https://public.gitlab.polimi.it/DAER/mbdyn.git"
           LDFLAGS="-L/usr/local/lib -Wl,-rpath=/usr/local/lib"
-          git clone -b develop ${MBD_REPO} "${RUNNER_TEMP}/mbdyn"
+          git clone -b modal2-fix-interfaces ${MBD_REPO} "${RUNNER_TEMP}/mbdyn"
           pushd "${RUNNER_TEMP}/mbdyn"
           ./bootstrap.sh
           ./configure CPPFLAGS="${MBD_CPPFLAGS}" LDFLAGS="${LDFLAGS} ${MBD_FLAGS}" CXXFLAGS="-std=c++20 ${MBD_FLAGS} ${MBD_CXXFLAGS}" CFLAGS="${MBD_FLAGS}" FCFLAGS="${MBD_FLAGS}" F77FLAGS="${MBD_FLAGS}" ${MBD_ARGS_WITH} ${MBD_ARGS_ENABLE}
@@ -143,7 +143,7 @@ jobs:
       - name: Install mboct-fem-pkg
         run: |
           MBOCT_FEM_PKG_REPO="https://github.com/octave-user/mboct-fem-pkg.git"
-          MBOCT_FEM_PKG_BRANCH="master"
+          MBOCT_FEM_PKG_BRANCH="modal-energy"
           git clone -b "${MBOCT_FEM_PKG_BRANCH}" "${MBOCT_FEM_PKG_REPO}" "${RUNNER_TEMP}/mboct-fem-pkg"
           make -C "${RUNNER_TEMP}/mboct-fem-pkg" CXXFLAGS="${MBD_FLAGS}" -j${MBD_NUM_TASKS} install_local
           pushd "${RUNNER_TEMP}/mboct-fem-pkg/src"

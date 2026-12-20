@@ -61,7 +61,7 @@ function mat_ass = mbdyn_post_load_fem_data(filename)
           mat_ass.Dred = fem_read_matrix(fd, MODES, MODES);
         case "** RECORD GROUP 12, RIGID BODY INERTIA MATRIX"
           mat_ass.dm = fem_read_matrix(fd, 1, 1);
-          Xgc = fem_read_matrix(fd, 1, 3);
+          Xgc = fem_read_matrix(fd, 1, 3).';
           Jgc = fem_read_matrix(fd, 3, 3);
           mat_ass.S = Xgc * mat_ass.dm;
           mat_ass.J = Jgc - (skew(Xgc) * skew(Xgc)) * mat_ass.dm;

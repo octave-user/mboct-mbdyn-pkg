@@ -82,7 +82,7 @@
 %!     fputs(fd, "Transfinite Curve(4) = Max(1, Round((d1 - d2) / 2 / h)) + 1;\n");
 %!     fputs(fd, "Transfinite Surface(1) = {1,2,3,4};\n");
 %!     fputs(fd, "v1[] = Extrude {{0, 1, 0}, {0, 0, z0}, Pi}{ Surface{1}; Layers{Ceil(Pi * d1 / 2 / h)}; Recombine; };\n");
-%!     fputs(fd, "v2[] = Extrude {{0, 1, 0}, {0, 0, z0}, Pi}{ Surface{v1[0]}; Layers{Ceil(Pi * d1 / 2 / h)}; Recombine; };\n");
+%!     fputs(fd, "v2[] = Extrude {{0, 1, 0}, {0, 0, z0}, -Pi}{ Surface{1}; Layers{Ceil(Pi * d1 / 2 / h)}; Recombine; };\n");
 %!     fputs(fd, "Recombine Surface{1,v1[0]};\n");
 %!     fputs(fd, "Recombine Surface{v1[0],v2[0]};\n");
 %!     fputs(fd, "Physical Volume(1) = {v1[1],v2[1]};\n");

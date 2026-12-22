@@ -14,16 +14,20 @@
 %!   SI_unit_newton = SI_unit_kilogram * SI_unit_meter / SI_unit_second^2;
 %!   SI_unit_pascal = SI_unit_newton / SI_unit_meter^2;
 %!   SI_unit_rad = 1;
-%!   a = 30e-3 / SI_unit_meter;
-%!   b = 20e-3 / SI_unit_meter;
-%!   c = 10e-3 / SI_unit_meter;
+%!   Zeta = 30 * pi / 180;
+%!   Psi = -85 * pi / 180;
+%!   gn = 9.81 / (SI_unit_meter / SI_unit_second^2);
+%!   g = gn * [cos(Zeta) * cos(Psi); cos(Zeta) * sin(Psi); sin(Zeta)];
+%!   a = 50e-3 / SI_unit_meter;
+%!   b = 10e-3 / SI_unit_meter;
+%!   c = 2e-3 / SI_unit_meter;
 %!   d = 0e-3 / SI_unit_meter;
 %!   d1 = 8e-3 / SI_unit_meter;
 %!   l1 = 9e-3 / SI_unit_meter;
 %!   cgx = 5e-3 / SI_unit_meter;
 %!   cgy = 2e-3 / SI_unit_meter;
 %!   cgz = 3e-3 / SI_unit_meter;
-%!   h = c/5;
+%!   h = 2e-3 / SI_unit_meter;
 %!   rho = 2700 / (SI_unit_kilogram / SI_unit_meter^3);
 %!   D = [5e-2, 5e-2];
 %!   f = [30000, 170000] / SI_unit_second^-1;
@@ -35,7 +39,7 @@
 %!   m = m1 + 2 * m2;
 %!   Jcg = J1 + 2 * (J2 - m2 * skew(cg2) * skew(cg2));
 %!   X0 = [3e-3; 7e-3; 5e-3] / SI_unit_meter;
-%!   t1 = 1e-6 / SI_unit_second;
+%!   t1 = 1e-4 / SI_unit_second;
 %!   V0 = [1e-3; 2e-3; 3e-3] / SI_unit_meter / t1;
 %!   W0 = [pi/2; pi/4; pi] / t1;
 %!   cg = [cgx; cgy; cgz];
@@ -46,9 +50,12 @@
 %!   J = Jcg - skew(cg) * skew(cg) * m;
 %!   beta0 = m * V0 + cross(W0, R0 * S);
 %!   gamma0 = R0 * Jcg * R0.' * W0;
-%!   tolrbd = 5e-4;
+%!   Wkin = 0.5 * (V0cg.' * m * V0cg + W0.' * R0 * Jcg * R0.' * W0);
+%!   Wpot = -g.' * (m * X0 + R0 * S);
 %!   tolmom = 5e-5;
 %!   tolm = 1e-4;
+%!   tolWabs = 1e-4;
+%!   tolWrel = 1e-6;
 %!   options.interactive = false;
 %!   options.plot = false;
 %!   options.verbose = false;
@@ -133,7 +140,7 @@
 %!   endif
 %!   opt_msh.elem_type = {"tet10", "tria6"};
 %!   mesh = fem_pre_mesh_reorder(fem_pre_mesh_import([filename, ".msh"], "gmsh", opt_msh));
-%!   mesh.material_data.E = 70000e6 / SI_unit_pascal;
+%!   mesh.material_data.E = 700e6 / SI_unit_pascal;
 %!   mesh.material_data.nu = 0.3;
 %!   mesh.material_data.rho = rho;
 %!   [mesh.material_data.alpha, mesh.material_data.beta] = fem_pre_mat_rayleigh_damping(D, f);
@@ -142,7 +149,6 @@
 %!   grp_idx_clamp = find([[mesh.groups.tria6].id] == 1);
 %!   mesh.materials.tet10(mesh.groups.tet10(grp_idx_beam).elements) = 1;
 %!   cms_opt.number_of_threads = options.number_of_threads;
-%!   cms_opt.algorithm = "shift-invert";
 %!   cms_opt.nodes.modal.number = rows(mesh.nodes) + 3;
 %!   cms_opt.nodes.modal.name = "node_id_modal";
 %!   cms_opt.nodes.interfaces(1).number = rows(mesh.nodes) + 1;
@@ -241,6 +247,9 @@
 %!     for i=1:3
 %!       fprintf(fd, "set: real W0%s = %.16e;\n", {"x", "y", "z"}{i}, W0(i));
 %!     endfor
+%!     for i=1:3
+%!       fprintf(fd, "set: real g%s = %.16e;\n", {"x", "y", "z"}{i}, g(i));
+%!     endfor
 %!     fputs(fd, "set: integer ref_id_ground = 1001;\n");
 %!     fputs(fd, "set: integer ref_id_modal = 1002;\n");
 %!     fputs(fd, "set: integer ref_id_interface1 = 1003;\n");
@@ -289,7 +298,8 @@
 %!     fputs(fd, "        threads: disable;\n");
 %!     fputs(fd, "end: initial value;\n");
 %!     fputs(fd, "begin: control data;\n");
-%!     fputs(fd, "        output meter: closest next, 0., forever, t1 / 1000.;\n");
+%!     fputs(fd, "       output meter: closest next, 0., forever, t1 / 1000.;\n");
+%!     fputs(fd, "       default output: all, gravity;\n");
 %!     fputs(fd, "       default orientation: euler123;\n");
 %!     fputs(fd, "       use automatic differentiation;\n");
 %!     fputs(fd, "       default orientation: euler123;\n");
@@ -298,6 +308,7 @@
 %!     fputs(fd, "       structural nodes: 4;\n");
 %!     fputs(fd, "        joints: 1;\n");
 %!     fputs(fd, "        inertia: 1;\n");
+%!     fputs(fd, "        gravity;\n");
 %!     fputs(fd, "end: control data;\n");
 %!     fputs(fd, "reference: ref_id_ground,\n");
 %!     fputs(fd, "        reference, global, null,\n");
@@ -352,6 +363,7 @@
 %!     fputs(fd, "        drive caller: drive_id_gamma + 1, element, elem_id_inertia, inertia, string, \"gamma[1]\", direct, output, yes;\n");
 %!     fputs(fd, "        drive caller: drive_id_gamma + 2, element, elem_id_inertia, inertia, string, \"gamma[2]\", direct, output, yes;\n");
 %!     fputs(fd, "        drive caller: drive_id_gamma + 3, element, elem_id_inertia, inertia, string, \"gamma[3]\", direct, output, yes;\n");
+%!     fputs(fd, "        gravity: uniform, component, gx, gy, gz;\n");
 %!     fputs(fd, "end: elements;\n");
 %!   unwind_protect_cleanup
 %!     if (fd ~= -1)
@@ -373,6 +385,7 @@
 %!   res.log_dat = mbdyn_post_load_log(options_mbd.output_file);
 %!   res.bodies = mbdyn_post_load_log_body(options_mbd.output_file);
 %!     res.sol_dyn = fem_post_cms_sol_import(options_mbd.output_file, cms_data);
+%!     res.sol_dyn = fem_post_cms_energy(res.sol_dyn, cms_data);
 %!     options_cms.scale_type = "least square";
 %!     res.sol_tot = fem_post_cms_expand(res.sol_dyn, cms_data, 1:numel(res.t), options_cms);
 %!   [res.drive_id, res.drive_data] = mbdyn_post_load_output_drv(options_mbd.output_file);
@@ -471,6 +484,9 @@
 %!   assert(res.bodies.Xgc, cg, tolm * norm(cg));
 %!   assert(max(norm(res.beta - beta0, "cols")) / norm(beta0) < tolmom);
 %!   assert(max(norm(res.gamma - gamma0, "cols")) / norm(gamma0) < tolmom);
+%!   Wtot = res.sol_dyn.bodies.Wkin + res.sol_dyn.bodies.Wpot + res.sol_dyn.bodies.Wdiss;
+%!   assert(max(abs(Wtot - (Wkin + Wpot))) < tolWabs * abs(Wkin + Wpot));
+%!   assert(max(abs(Wtot - Wtot(1))) < tolWrel * abs(Wtot(1)));
 %!   if (~isempty(filename))
 %!     fn = dir([filename, "*"]);
 %!     for i=1:numel(fn)

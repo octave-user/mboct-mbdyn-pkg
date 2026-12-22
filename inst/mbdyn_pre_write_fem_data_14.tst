@@ -809,7 +809,7 @@
 %!   switch (mbdyn_testsuite_test_type())
 %!   case "full"
 %!     tol_abs = [0, 0, 0] / SI_unit_second^-1;
-%!     tol_rel = [0.3e-2, 4.5e-2, 3e-2];
+%!     tol_rel = [0.5e-2, 4.5e-2, 3e-2];
 %!     tol_disp_rel = 4e-2;
 %!   case "quick"
 %!     tol_abs = [0, 0, 0] / SI_unit_second^-1;

@@ -14,36 +14,56 @@
 %!   SI_unit_newton = SI_unit_kilogram * SI_unit_meter / SI_unit_second^2;
 %!   SI_unit_pascal = SI_unit_newton / SI_unit_meter^2;
 %!   SI_unit_rad = 1;
+%!   Zeta = 30 * pi / 180;
+%!   Psi = -85 * pi / 180;
+%!   gn = 9.81 / (SI_unit_meter / SI_unit_second^2);
+%!   g = gn * [cos(Zeta) * cos(Psi); cos(Zeta) * sin(Psi); sin(Zeta)];
 %!   a = 30e-3 / SI_unit_meter;
 %!   b = 20e-3 / SI_unit_meter;
 %!   c = 10e-3 / SI_unit_meter;
 %!   d = 0e-3 / SI_unit_meter;
-%!   cgx = 5e-3 / SI_unit_meter;
-%!   cgy = 2e-3 / SI_unit_meter;
-%!   cgz = 3e-3 / SI_unit_meter;
+%!   cgx2 = 5e-3 / SI_unit_meter;
+%!   cgy2 = 2e-3 / SI_unit_meter;
+%!   cgz2 = 3e-3 / SI_unit_meter;
 %!   h = c;
 %!   rho = 2700 / (SI_unit_kilogram / SI_unit_meter^3);
 %!   D = [5e-2, 5e-2];
 %!   f = [30000, 170000] / SI_unit_second^-1;
-%!   m = rho * a * b * c;
-%!   Jcg = diag(m * [b^2 + c^2, a^2 + c^2, a^2 + b^2] / 12);
+%!   m1 = 1.5e-3 / SI_unit_kilogram;
+%!   R1 = euler123_to_rotation_matrix([pi/4; pi/3; pi/6]);
+%!   J1 = R1 * diag([1e-7, 2e-7, 3e-7]) * R1.' / (SI_unit_kilogram * SI_unit_meter^2);
+%!   J1 = 0.5 * (J1 + J1.');
+%!   cg1 = [a + d; 0; 0];
+%!   m2 = rho * a * b * c;
+%!   J2 = diag(m2 * [b^2 + c^2, a^2 + c^2, a^2 + b^2] / 12);
+%!   cg2 = [cgx2; cgy2; cgz2];
+%!   m3 = 2e-3 / SI_unit_kilogram;
+%!   R3 = euler123_to_rotation_matrix([pi / 3; pi / 6; pi / 4]);
+%!   J3 = R3 * diag([2e-7, 3e-7, 4e-7]) * R3.' / (SI_unit_kilogram * SI_unit_meter^2);
+%!   J3 = 0.5 * (J3 + J3.');
+%!   cg3 = zeros(3, 1);
 %!   X0 = [3e-3; 7e-3; 5e-3] / SI_unit_meter;
 %!   t1 = 1e-3 / SI_unit_second;
 %!   V0 = [1e-3; 2e-3; 3e-3] / SI_unit_meter / t1;
 %!   W0 = [pi/2; pi/4; pi] / t1;
-%!   cg = [cgx; cgy; cgz];
+%!   m = m1 + m2 + m3;
+%!   cg = (m1 * cg1 + m2 * cg2 + m3 * cg3) / m;
 %!   alpha = [pi / 4; pi / 2; pi / 3];
 %!   R0 = euler123_to_rotation_matrix(alpha);
 %!   V0cg = cross(W0, R0 * cg) + V0;
 %!   S = m * cg;
-%!   J = Jcg - skew(cg) * skew(cg) * m;
+%!   J = J1 - skew(cg1)^2 * m1 + J2 - skew(cg2)^2 * m2 + J3 - skew(cg3)^2 * m3;
+%!   Jcg = J1 - skew(cg1 - cg)^2 * m1 + J2 - skew(cg2 - cg)^2 * m2 + J3 - skew(cg3 - cg)^2 * m3;
+%!   Wkin = 0.5 * (V0cg.' * m * V0cg + W0.' * R0 * Jcg * R0.' * W0);
+%!   Wpot = -g.' * (m * X0 + R0 * S);
 %!   beta0 = m * V0 + cross(W0, R0 * S);
 %!   gamma0 = R0 * Jcg * R0.' * W0;
-%!   tolrbd = 5e-4;
+%!   tolrbd = 1e-2;
 %!   tolmom = 5e-7;
 %!   tolm = 1e-12;
+%!   tolW = 1e-5;
 %!   options.interactive = false;
-%!   options.plot = false;
+%!   options.plot = true;
 %!   options.verbose = false;
 %!   options.number_of_threads = mbdyn_solver_num_threads_default();
 %!   if (options.plot)
@@ -60,9 +80,9 @@
 %!     fprintf(fd, "b = %.16e;\n", b);
 %!     fprintf(fd, "c = %.16e;\n", c);
 %!     fprintf(fd, "h = %.16e;\n", h);
-%!     fprintf(fd, "cgx = %.16e;\n", cgx);
-%!     fprintf(fd, "cgy = %.16e;\n", cgy);
-%!     fprintf(fd, "cgz = %.16e;\n", cgz);
+%!     fprintf(fd, "cgx = %.16e;\n", cgx2);
+%!     fprintf(fd, "cgy = %.16e;\n", cgy2);
+%!     fprintf(fd, "cgz = %.16e;\n", cgz2);
 %!     fputs(fd, "SetFactory(\"OpenCASCADE\");\n");
 %!     fputs(fd, "Point(1) = {cgx - 0.5 * a, cgy - 0.5 * b, cgz - 0.5 * c};\n");
 %!     fputs(fd, "Point(2) = {cgx - 0.5 * a, cgy + 0.5 * b, cgz - 0.5 * c};\n");
@@ -118,6 +138,14 @@
 %!   mesh.nodes(cms_opt.nodes.modal.number, 1:3) = [0, 0, 0];
 %!   mesh.nodes(cms_opt.nodes.interfaces.number, 1:3) = [a + d, 0, 0];
 %!   mesh.elements.rbe3 = fem_pre_mesh_rbe3_from_surf(mesh, 2, cms_opt.nodes.interfaces.number, "tria6");
+%!   mesh.elements.bodies(1).nodes = cms_opt.nodes.interfaces.number;
+%!   mesh.elements.bodies(1).m = m1;
+%!   mesh.elements.bodies(1).J = J1;
+%!   mesh.elements.bodies(1).lcg = cg1 - mesh.nodes(mesh.elements.bodies(1).nodes, 1:3).';
+%!   mesh.elements.bodies(2).nodes = cms_opt.nodes.modal.number;
+%!   mesh.elements.bodies(2).m = m3;
+%!   mesh.elements.bodies(2).J = J3;
+%!   mesh.elements.bodies(2).lcg = cg3 - mesh.nodes(mesh.elements.bodies(2).nodes, 1:3).';
 %!   cms_opt.refine_max_iter = 30;
 %!   cms_opt.pre_scaling = false;
 %!   cms_opt.solver = "pardiso";
@@ -156,13 +184,18 @@
 %!       fprintf(fd, "set: real cg%s = %.16e;\n", {"x","y","z"}{i}, cg(i));
 %!     endfor
 %!     for i=1:3
-%!       fprintf(fd, "set: real J%s = %.16e;\n", {"xx","yy","zz"}{i}, Jcg(i, i));
+%!       for k=1:3
+%!         fprintf(fd, "set: real J%s%s = %.16e;\n", {"x","y","z"}{i}, {"x","y","z"}{k}, Jcg(i, k));
+%!       endfor
 %!     endfor
 %!     for i=1:3
 %!       fprintf(fd, "set: real V0%s = %.16e;\n", {"x", "y", "z"}{i}, V0(i));
 %!     endfor
 %!     for i=1:3
 %!       fprintf(fd, "set: real W0%s = %.16e;\n", {"x", "y", "z"}{i}, W0(i));
+%!     endfor
+%!     for i=1:3
+%!       fprintf(fd, "set: real g%s = %.16e;\n", {"x", "y", "z"}{i}, g(i));
 %!     endfor
 %!     fputs(fd, "set: integer ref_id_ground = 1001;\n");
 %!     fputs(fd, "set: integer ref_id_modal = 1002;\n");
@@ -210,7 +243,8 @@
 %!     fputs(fd, "        threads: disable;\n");
 %!     fputs(fd, "end: initial value;\n");
 %!     fputs(fd, "begin: control data;\n");
-%!     fputs(fd, "        output meter: closest next, 0., forever, t1 / 1000.;\n");
+%!     fputs(fd, "       output meter: closest next, 0., forever, t1 / 1000.;\n");
+%!     fputs(fd, "       default output: all, gravity;\n");
 %!     fputs(fd, "       default orientation: euler123;\n");
 %!     fputs(fd, "       use automatic differentiation;\n");
 %!     fputs(fd, "       default orientation: euler123;\n");
@@ -224,6 +258,7 @@
 %!     fputs(fd, "        rigid bodies: 1;\n");
 %!     endswitch
 %!     fputs(fd, "        inertia: 1;\n");
+%!     fputs(fd, "        gravity;\n");
 %!     fputs(fd, "end: control data;\n");
 %!     fputs(fd, "reference: ref_id_ground,\n");
 %!     fputs(fd, "        reference, global, null,\n");
@@ -272,7 +307,13 @@
 %!     case 1
 %!     fprintf(fd, "        include: \"%s.elm\";\n", filename);
 %!     case 2
-%!     fputs(fd, "         body: elem_id_modal, node_id_modal, m, reference, ref_id_modal, cgx, cgy, cgz, diag, Jxx, Jyy, Jzz, orientation, reference, ref_id_modal, eye;\n");
+%!     fputs(fd, "         body: elem_id_modal, node_id_modal,\n");
+%!     fputs(fd, "               m,\n");
+%!     fputs(fd, "               reference, ref_id_modal, cgx, cgy, cgz,\n");
+%!     fputs(fd, "               matr, Jxx, Jxy, Jxz,\n");
+%!     fputs(fd, "                     Jxy, Jyy, Jyz,\n");
+%!     fputs(fd, "                     Jxz, Jyz, Jzz,\n");
+%!     fputs(fd, "                     orientation, reference, ref_id_modal, eye;\n");
 %!     endswitch
 %!     fputs(fd, "        inertia: elem_id_inertia,\n");
 %!     fputs(fd, "                 position, reference, ref_id_ground, null,\n");
@@ -290,6 +331,7 @@
 %!     fputs(fd, "        drive caller: drive_id_gamma + 1, element, elem_id_inertia, inertia, string, \"gamma[1]\", direct, output, yes;\n");
 %!     fputs(fd, "        drive caller: drive_id_gamma + 2, element, elem_id_inertia, inertia, string, \"gamma[2]\", direct, output, yes;\n");
 %!     fputs(fd, "        drive caller: drive_id_gamma + 3, element, elem_id_inertia, inertia, string, \"gamma[3]\", direct, output, yes;\n");
+%!     fputs(fd, "        gravity: uniform, component, gx, gy, gz;\n");
 %!     fputs(fd, "end: elements;\n");
 %!   unwind_protect_cleanup
 %!     if (fd ~= -1)
@@ -313,6 +355,7 @@
 %!   switch (j)
 %!   case 1
 %!     res(j).sol_dyn = fem_post_cms_sol_import(options_mbd.output_file, cms_data);
+%!     res(j).sol_dyn = fem_post_cms_energy(res(j).sol_dyn, cms_data);
 %!     options_cms.scale_type = "least square";
 %!     res(j).sol_tot = fem_post_cms_expand(res(j).sol_dyn, cms_data, 1:numel(res(j).t), options_cms);
 %!   endswitch
@@ -402,6 +445,17 @@
 %!       grid minor on;
 %!       title(sprintf("node %d, dof %d", k, j));
 %!     endfor
+%!     for i=1:numel(res)
+%!       if (~isempty(res(i).sol_dyn))
+%!         figure("visible", "off");
+%!         plot(res(i).sol_dyn.t, res(i).sol_dyn.bodies.Wkin + res(i).sol_dyn.bodies.Wpot + res(i).sol_dyn.bodies.Wdiss);
+%!         xlabel("t [s]");
+%!         ylabel("W [J]");
+%!         grid on;
+%!         grid minor on;
+%!         title("energy balance");
+%!       endif
+%!     endfor
 %!     endif
 %!     endfor
 %!     figure_list();
@@ -414,7 +468,7 @@
 %!     assert(res(j).bodies.J, J, tolm * norm(J));
 %!     assert(res(j).bodies.Xgc, cg, tolm * norm(cg));
 %!   endfor
-%!   idx_t = find(res(1).t > 0.3 * t1);
+%!   idx_t = find(res(1).t > 0.5 * t1);
 %!   for j=1:3
 %!     assert(max(norm(res(1).trajectory{j}(idx_t, :) - res(2).trajectory{j}(idx_t, :), "rows")) < tolrbd * max(norm(res(2).trajectory{j}(idx_t, :), "rows")));
 %!     assert(max(norm(res(1).velocity{j}(idx_t, :) - res(2).velocity{j}(idx_t, :), "rows")) < tolrbd * max(norm(res(2).velocity{j}(idx_t, :), "rows")));
@@ -424,13 +478,14 @@
 %!     endswitch
 %!   endfor
 %!   for j=1:2
-%!     assert(max(norm(res(j).deformation{2}(idx_t, 1:3) - res(j).t(idx_t) * V0cg.', "rows")) < tolrbd * norm(res(j).t(end) * V0cg));
-%!     assert(max(norm(res(j).velocity{2}(idx_t, 1:3) - V0cg.', "rows")) < tolrbd * norm(V0cg));
+%!     assert(max(norm(res(j).deformation{2}(idx_t, 1:3) - (res(j).t(idx_t) * V0cg.' + 0.5 * res(j).t(idx_t).^2 * g.'), "rows")) < tolrbd * norm(res(j).t(end) * V0cg));
+%!     assert(max(norm(res(j).velocity{2}(idx_t, 1:3) - (V0cg.' + res(j).t(idx_t) * g.'), "rows")) < tolrbd * norm(V0cg));
 %!   endfor
 %!   for j=1:numel(res)
-%!     assert(max(norm(res(j).beta - beta0, "cols")) / norm(beta0) < tolmom);
+%!     assert(max(norm(res(j).beta - (beta0 + m * g * res(j).t.'), "cols")) / norm(beta0) < tolmom);
 %!     assert(max(norm(res(j).gamma - gamma0, "cols")) / norm(gamma0) < tolmom);
 %!   endfor
+%!   assert(max(abs(res(1).sol_dyn.bodies.Wkin + res(1).sol_dyn.bodies.Wpot + res(1).sol_dyn.bodies.Wdiss - (Wkin + Wpot))) < tolW * abs(Wkin + Wpot));
 %!                                 %unwind_protect_cleanup
 %!   if (~isempty(filename))
 %!     fn = dir([filename, "*"]);

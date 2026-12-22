@@ -49,12 +49,13 @@
 %!     fputs(fd, "Line(2) = {2, 3};\n");
 %!     fputs(fd, "Line(3) = {3, 4};\n");
 %!     fputs(fd, "Line(4) = {4, 1};\n");
-%!     fputs(fd, "Line Loop(1) = {1, 2, 3, 4};\n");
-%!     fputs(fd, "Plane Surface(1) = {1};\n");
 %!     fputs(fd, "Transfinite Curve(1) = Max(1, Round(b / h)) + 1;\n");
 %!     fputs(fd, "Transfinite Curve(2) = Max(1, Round(a / h)) + 1;\n");
 %!     fputs(fd, "Transfinite Curve(3) = Max(1, Round(b / h)) + 1;\n");
 %!     fputs(fd, "Transfinite Curve(4) = Max(1, Round(a / h)) + 1;\n");
+%!     fputs(fd, "Line Loop(1) = {1, 2, 3, 4};\n");
+%!     fputs(fd, "Plane Surface(1) = {1};\n");
+%!     fputs(fd, "Transfinite Surface(1) = {};\n");
 %!     fputs(fd, "v1 = Extrude{0,0,c}{Surface{1}; Layers{Max(1, Round(c / h))}; Recombine;};\n");
 %!     fputs(fd, "Recombine Surface{1,v1[0]};\n");
 %!     fputs(fd, "Transfinite Surface(1) = {};\n");

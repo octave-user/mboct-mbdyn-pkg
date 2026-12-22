@@ -326,6 +326,10 @@
 %!                       fputs(fd, "Mesh.HighOrderOptimize=2;\n");
 %!                       fputs(fd, "Mesh.OptimizeThreshold=0.99;\n");
 %!                     endif
+%!                   case {"iso8", "iso8f", "iso8upc", "iso20", "iso20f", "iso20r", "iso20fr", "iso20upc", "iso20upcr", "iso27", "iso27f"}
+%!                     fputs(fd, "Mesh.RecombineAll = 1;\n");
+%!                     fputs(fd, "Mesh.RecombinationAlgorithm = 3;\n");
+%!                     fputs(fd, "Mesh.Algorithm=9;\n");
 %!                 endswitch
 %!                 fputs(fd, "Physical Volume(\"volume\",1) = {tmp[1]};\n");
 %!                 fputs(fd, "Physical Surface(\"clamp\",2) = {tmp[4]};\n");

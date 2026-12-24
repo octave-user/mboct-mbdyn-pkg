@@ -1307,7 +1307,7 @@
 %!     M_ref_5MPa     = [0.96,  0.46, 0.297, 0.257, 0.243, 0.34, 0.5] / (SI_unit_newton * SI_unit_meter);
 %!   case "quick"
 %!     omega_ref_10MPa = [150,500,3000] * pi / 30 / SI_unit_second^-1;
-%!     M_ref_10MPa = [2.339165422042972, 0.5112121251382301,1.120440242176203] / (SI_unit_newton * SI_unit_meter);
+%!     M_ref_10MPa = [2.378138018719041, 0.4903500722580307, 1.120040278189965] / (SI_unit_newton * SI_unit_meter);
 %!   endswitch
 %!   if (options.enable_all_cond)
 %!     omega_ref = {omega_ref_5MPa, omega_ref_10MPa};

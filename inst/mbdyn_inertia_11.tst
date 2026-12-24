@@ -64,9 +64,9 @@
 %!     fputs(fd, "Transfinite Curve(2) = Max(1, Round(0.5 * d / dx)) + 1;\n");
 %!     fputs(fd, "Transfinite Curve(3) = Max(1, Round(l / dx)) + 1;\n");
 %!     fputs(fd, "Transfinite Curve(4) = Max(1, Round(0.5 * d / dx)) + 1;\n");
-%!     fputs(fd, "Transfinite Surface(1) = {};\n");
 %!     fputs(fd, "Curve Loop(1) = {1, 2, 3, 4};\n");
 %!     fputs(fd, "Plane Surface(1) = {1};\n");
+%!     fputs(fd, "Transfinite Surface(1) = {};\n");
 %!     fputs(fd, "v1 = Extrude{{1, 0, 0}, {0, 0, 0}, Pi}{Surface{1};Layers{Round(d/2*Pi/dx)};Recombine;};\n");
 %!     fputs(fd, "Recombine Surface{1,v1[0]};\n");
 %!     fputs(fd, "v2 = Extrude{{1, 0, 0}, {0, 0, 0}, Pi}{Surface{v1[0]};Layers{Round(d/2*Pi/dx)};Recombine;};\n");
